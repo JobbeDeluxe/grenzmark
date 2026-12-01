@@ -32,4 +32,8 @@ Anschließend Git-Tag setzen und die Dateien mit den Versionshinweisen als
 GitHub-Pre-release veröffentlichen. Die Versionshinweise sollen geprüfte
 Funktionen und verbleibende Alpha-Grenzen nennen.
 
+Der Workflow `Windows Alpha` führt denselben Build auf GitHub aus: bei neuen
+`v*`-Tags oder manuell über Actions. Er stellt ZIP, SHA256 und Prüfprotokolle als
+Artefakte bereit. Die Veröffentlichung als Release erfolgt bewusst separat.
+
 Grundlage des Presets: [Godot-Exportdokumentation](https://docs.godotengine.org/en/4.6/tutorials/export/exporting_projects.html).

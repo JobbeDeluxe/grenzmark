@@ -1,0 +1,65 @@
+name: Windows Alpha
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+  pull_request:
+    paths:
+      - '.github/workflows/windows-alpha.yml'
+      - 'scripts/build_windows.ps1'
+      - 'export_presets.cfg'
+      - 'project.godot'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Offizielle Godot-Binaries laden und prüfen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $toolsDir = Join-Path $env:RUNNER_TEMP 'godot'
+          New-Item -ItemType Directory -Path $toolsDir | Out-Null
+          gh release download 4.6.3-stable --repo godotengine/godot-builds --pattern Godot_v4.6.3-stable_win64.exe.zip --pattern Godot_v4.6.3-stable_export_templates.tpz --pattern SHA512-SUMS.txt --dir $toolsDir
+          if ($LASTEXITCODE -ne 0) { throw 'Download fehlgeschlagen' }
+          foreach ($name in @('Godot_v4.6.3-stable_win64.exe.zip', 'Godot_v4.6.3-stable_export_templates.tpz')) {
+            $line = Get-Content (Join-Path $toolsDir 'SHA512-SUMS.txt') | Where-Object { $_.EndsWith("  $name") }
+            if (-not $line -or (Get-FileHash (Join-Path $toolsDir $name) -Algorithm SHA512).Hash -ne ($line -split '\s+')[0]) { throw "Prüfsumme falsch: $name" }
+          }
+          Expand-Archive (Join-Path $toolsDir 'Godot_v4.6.3-stable_win64.exe.zip') -DestinationPath $toolsDir
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $zip = [System.IO.Compression.ZipFile]::OpenRead((Join-Path $toolsDir 'Godot_v4.6.3-stable_export_templates.tpz'))
+          $templates = Join-Path $env:APPDATA 'Godot\export_templates\4.6.3.stable'
+          New-Item -ItemType Directory -Path $templates -Force | Out-Null
+          foreach ($entry in $zip.Entries) {
+            if ($entry.Name -in @('windows_release_x86_64.exe', 'windows_debug_x86_64.exe', 'version.txt')) {
+              [System.IO.Compression.ZipFileExtensions]::ExtractToFile($entry, (Join-Path $templates $entry.Name), $true)
+            }
+          }
+          $zip.Dispose()
+      - name: Testen und Windows-Paket bauen
+        run: ./scripts/build_windows.ps1 -GodotExe (Join-Path $env:RUNNER_TEMP 'godot\Godot_v4.6.3-stable_win64_console.exe')
+      - name: Paket und Prüfsumme bereitstellen
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: Grenzmark-Windows-Alpha
+          path: |
+            build/*.zip
+            build/SHA256SUMS.txt
+          if-no-files-found: error
+      - name: Prüfprotokolle bereitstellen
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: Pruefprotokolle
+          path: build/*.log
+          if-no-files-found: ignore
