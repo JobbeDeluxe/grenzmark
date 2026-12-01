@@ -128,6 +128,15 @@ class Marcher:
 	var work_bidx := -1
 	# Bauarbeiter-Rückweg zur HQ-Tür (nach fertigem Bau): läuft hin und verschwindet.
 	var purpose_return := false
+	# Soldaten bleiben bis zur tatsächlichen Ankunft unterwegs (#73).
+	var purpose_reserve := false
+	var target_bld: WorldState.Building = null
+	var dphase := 0
+	var dt := 0.0
+	# Tür-Anker als Snapshot: auch nach Abriss bleibt der Ausgang sichtbar.
+	var door_pos := Vector2i.ZERO
+	var door_flag := Vector2i.ZERO
+	var door_def := ""
 
 
 ## Verirrter Träger: seine Straße wurde abgerissen/geteilt, während er eine Ware
@@ -591,12 +600,7 @@ func resync() -> void:
 			# HQ-Reserve zurück (#69/#52). Nur echter Abriss (gone), nicht Eroberung
 			# (Besitzerwechsel bleibt in state.buildings).
 			if gone and bs_gone.bld != null and bs_gone.bld.owner == 0 and bs_gone.bld.garrison > 0:
-				var rn := bs_gone.bld.ranks_normalized()
-				for r in range(SOLDIER_RANKS):
-					soldier_ranks[r] += rn[r]
-				soldiers += bs_gone.bld.garrison
-				bs_gone.bld.garrison = 0
-				bs_gone.bld.ranks = [0, 0, 0, 0, 0]
+				_evacuate_garrison(bs_gone.bld)
 			_release_target(bs_gone)  # reservierten Arbeitsplatz freigeben (#66)
 			bstates.erase(i)
 
@@ -610,12 +614,7 @@ func resync() -> void:
 			# Garnison eines abgerissenen eigenen Hafens (#46 militärisches Lager) kehrt
 			# in die HQ-Reserve zurück (#69), analog zu Militärgebäuden mit bstate.
 			if st_gone and st.bld != null and st.bld.owner == 0 and st.bld.garrison > 0:
-				var hr := st.bld.ranks_normalized()
-				for r in range(SOLDIER_RANKS):
-					soldier_ranks[r] += hr[r]
-				soldiers += st.bld.garrison
-				st.bld.garrison = 0
-				st.bld.ranks = [0, 0, 0, 0, 0]
+				_evacuate_garrison(st.bld)
 			for g in st.stock:
 				storages[0].stock[g] = int(storages[0].stock.get(g, 0)) + int(st.stock[g])
 			for good in st.outbox:
@@ -1298,8 +1297,7 @@ func _required_troops(b: WorldState.Building) -> int:
 
 
 ## Überzählige Garnison (Besatzung höher als für die Grenz-Zone nötig) kehrt in die
-## HQ-Reserve zurück (#52, RTTR RegulateTroops — vereinfacht als sofortige Rückbuchung;
-## einquartierte Soldaten sind unsichtbar). Es bleibt immer mindestens 1 Soldat.
+## HQ-Reserve zurück (#52/#73), mit sichtbarem Marsch. Es bleibt mindestens 1 Soldat.
 func _regulate_garrisons() -> void:
 	for i in state.buildings:
 		var b: WorldState.Building = state.buildings[i]
@@ -1317,7 +1315,7 @@ func _regulate_garrisons() -> void:
 				else _garrison_take_strongest(b)
 			if rank < 0:
 				break
-			_reserve_add(rank)
+			_send_soldier_home(b, rank)
 			excess -= 1
 			dirty = true
 
@@ -1357,12 +1355,14 @@ func _tick_soldiers() -> void:
 		var m := Marcher.new()
 		m.route = route
 		m.dest_building = i
+		m.target_bld = b
 		if not _load_leg(m):
 			continue
 		var send_rank := _reserve_take_weakest()
 		if send_rank < 0:
 			continue
 		m.rank = send_rank
+		_set_soldier_door(m, state.buildings[hq_idx], D_OUT, 1.0)
 		_inc_soldiers[i] = inc + 1
 		marchers.append(m)
 		return
@@ -1401,6 +1401,29 @@ func _tick_marchers() -> void:
 				_resolve_attack(m)
 				done.append(m)
 			continue
+		if _is_soldier_marcher(m) and m.dphase != D_NONE:
+			if m.dphase == D_IN:
+				if not _soldier_target_valid(m):
+					if not _redirect_soldier_home(m, m.door_flag):
+						done.append(m)
+					else:
+						m.dphase = D_OUT
+					continue
+				m.dt = minf(1.0, m.dt + DOOR_SPEED)
+				if m.dt >= 1.0:
+					_arrive_marcher(m)
+					done.append(m)
+			else:
+				m.dt = maxf(0.0, m.dt - DOOR_SPEED)
+				if m.dt <= 0.0:
+					m.dphase = D_NONE
+			continue
+		# Keine Geistermärsche über inzwischen entfernte/geteilte Straßen.
+		if _is_soldier_marcher(m) and (m.leg >= m.route.size() - 1 \
+				or _road_between(m.route[m.leg], m.route[m.leg + 1]) != m.nodes):
+			_drop_marcher(m)
+			done.append(m)
+			continue
 		if m.nodes.size() < 2 and not _load_leg(m):
 			_drop_marcher(m)
 			done.append(m)
@@ -1410,8 +1433,14 @@ func _tick_marchers() -> void:
 			m.pos = float(m.nodes.size() - 1)
 			m.leg += 1
 			if m.leg >= m.route.size() - 1:
-				_arrive_marcher(m)
-				done.append(m)
+				if _is_soldier_marcher(m):
+					if _soldier_target_valid(m):
+						_set_soldier_door(m, m.target_bld, D_IN, 0.0)
+					elif not _redirect_soldier_home(m, m.route.back()):
+						done.append(m)
+				else:
+					_arrive_marcher(m)
+					done.append(m)
 			elif not _load_leg(m):
 				_drop_marcher(m)
 				done.append(m)
@@ -1475,13 +1504,117 @@ func _resolve_attack(m: Marcher) -> void:
 	dirty = true
 
 
+## Nur Versorgungs-/Rückmärsche; Kampfabläufe bleiben separat (#17).
+func _is_soldier_marcher(m: Marcher) -> bool:
+	return not (m.attack or m.purpose_carrier or m.purpose_worker or m.purpose_return)
+
+
+func _set_soldier_door(m: Marcher, b: WorldState.Building, phase: int, progress: float) -> void:
+	m.door_pos = b.pos
+	m.door_flag = b.flag_pos
+	m.door_def = b.def_id
+	m.dphase = phase
+	m.dt = progress
+
+
+func _soldier_target_valid(m: Marcher) -> bool:
+	return m.target_bld != null and state.buildings.get(m.dest_building) == m.target_bld \
+		and m.target_bld.owner == 0 and not m.target_bld.under_construction
+
+
+func _evacuate_garrison(b: WorldState.Building) -> void:
+	while b.garrison > 0:
+		_send_soldier_home(b, _garrison_take_weakest(b))
+
+
+func _send_soldier_home(b: WorldState.Building, rank: int) -> void:
+	var m := Marcher.new()
+	m.rank = rank
+	m.purpose_reserve = true
+	if not _redirect_soldier_home(m, b.flag_pos):
+		return  # Ohne Straßenverbindung bleibt die verlustfreie Rückbuchung.
+	_set_soldier_door(m, b, D_OUT, 1.0)
+	marchers.append(m)
+
+
+## Beim Abriss/Erobern des Ziels an dessen Flagge umkehren, statt ins Lager zu springen.
+## Rückgabe false: sicher in die Reserve gebucht; der Aufrufer entfernt den Marcher.
+func _redirect_soldier_home(m: Marcher, flag: Vector2i) -> bool:
+	if not m.purpose_reserve:
+		_inc_soldiers[m.dest_building] = maxi(0, _inc_soldiers.get(m.dest_building, 0) - 1)
+	m.purpose_reserve = true
+	m.dest_building = hq_idx
+	m.target_bld = state.buildings.get(hq_idx)
+	if not _soldier_target_valid(m):
+		_reserve_add(m.rank)
+		return false
+	m.route = state.find_route(flag, m.target_bld.flag_pos)
+	m.leg = 0
+	m.pos = 0.0
+	if flag == m.target_bld.flag_pos:
+		_set_soldier_door(m, m.target_bld, D_IN, 0.0)
+		return true
+	if m.route.size() < 2 or not _load_leg(m):
+		_reserve_add(m.rank)
+		return false
+	return true
+
+
+## Unterwegs befindliche Soldaten separat speichern: weder Reserve noch Garnison.
+func soldier_marches_state() -> Array:
+	var result: Array = []
+	for m in marchers:
+		if not _is_soldier_marcher(m):
+			continue
+		result.append({
+			route = m.route.duplicate(), nodes = m.nodes.duplicate(), leg = m.leg, pos = m.pos,
+			rank = m.rank, dest = m.dest_building, returning = m.purpose_reserve,
+			phase = m.dphase, progress = m.dt, door_pos = m.door_pos,
+			door_flag = m.door_flag, door_def = m.door_def,
+			valid_target = _soldier_target_valid(m),
+		})
+	return result
+
+
+func restore_soldier_marches(saved: Array) -> void:
+	for m in marchers.duplicate():
+		if _is_soldier_marcher(m):
+			marchers.erase(m)
+	_inc_soldiers.clear()
+	for entry in saved:
+		var m := Marcher.new()
+		m.route.assign(entry.route)
+		m.nodes.assign(entry.nodes)
+		m.leg = int(entry.leg)
+		m.pos = float(entry.pos)
+		m.rank = int(entry.rank)
+		m.dest_building = int(entry.dest)
+		m.purpose_reserve = bool(entry.returning)
+		m.dphase = int(entry.phase)
+		m.dt = float(entry.progress)
+		m.door_pos = entry.door_pos
+		m.door_flag = entry.door_flag
+		m.door_def = String(entry.door_def)
+		if bool(entry.valid_target):
+			m.target_bld = state.buildings.get(m.dest_building)
+		if not m.purpose_reserve:
+			_inc_soldiers[m.dest_building] = int(_inc_soldiers.get(m.dest_building, 0)) + 1
+		marchers.append(m)
+
+
 func _load_leg(m: Marcher) -> bool:
+	if m.leg < 0 or m.leg + 1 >= m.route.size():
+		return false
 	m.nodes = _road_between(m.route[m.leg], m.route[m.leg + 1])
 	m.pos = 0.0
 	return m.nodes.size() >= 2
 
 
 func _arrive_marcher(m: Marcher) -> void:
+	if m.purpose_reserve:
+		_reserve_add(m.rank)
+		dirty = true
+		return
 	if m.purpose_carrier:
 		_activate_carrier(m.car_road, m.car_end)
 		return
@@ -1508,6 +1641,10 @@ func _arrive_marcher(m: Marcher) -> void:
 
 
 func _drop_marcher(m: Marcher) -> void:
+	if m.purpose_reserve:
+		_reserve_add(m.rank)
+		dirty = true
+		return
 	if m.purpose_carrier:
 		# Anmarsch abgebrochen (Straße verändert) → nicht aktivieren, später neu
 		# versuchen (resync ruft _dispatch_carrier erneut).
@@ -1749,6 +1886,9 @@ func _road_between(a: Vector2i, b: Vector2i) -> Array[Vector2i]:
 
 
 func marcher_world(m: Marcher) -> Vector2:
+	if _is_soldier_marcher(m) and m.dphase != D_NONE:
+		return state.map.node_world(m.door_flag.x, m.door_flag.y).lerp(
+			state.map.node_world(m.door_pos.x, m.door_pos.y), m.dt)
 	if m.attack:
 		return m.from_w.lerp(m.to_w, clampf(m.t, 0.0, 1.0))
 	if m.nodes.size() < 2:
@@ -1761,6 +1901,10 @@ func marcher_world(m: Marcher) -> Vector2:
 
 
 func marcher_facing(m: Marcher) -> Vector2:
+	if _is_soldier_marcher(m) and m.dphase != D_NONE:
+		var delta := state.map.node_world(m.door_pos.x, m.door_pos.y) \
+			- state.map.node_world(m.door_flag.x, m.door_flag.y)
+		return delta if m.dphase == D_IN else -delta
 	if m.attack:
 		return m.to_w - m.from_w
 	if m.nodes.size() < 2:

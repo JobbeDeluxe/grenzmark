@@ -566,6 +566,14 @@ func _draw_marchers() -> void:
 	for m in economy.marchers:
 		var p := economy.marcher_world(m)
 		var facing := economy.marcher_facing(m)
+		var door_foot := Vector2.INF
+		if m.dphase != Economy.D_NONE:
+			# Grafik-Anker bleiben in game/: core kennt nur Knoten und Türfortschritt.
+			door_foot = state.map.node_world(m.door_pos.x, m.door_pos.y)
+			var door := door_foot + GameTheme.entrance_offset(m.door_def)
+			var flag := state.map.node_world(m.door_flag.x, m.door_flag.y)
+			p = flag.lerp(door, m.dt)
+			facing = (door - flag) if m.dphase == Economy.D_IN else (flag - door)
 		if m.purpose_carrier:
 			if m.car_road != null and m.car_road.waterway:
 				_unit_scaled("boat_carrier", p, facing, m.attacker_owner, -1,
@@ -577,7 +585,7 @@ func _draw_marchers() -> void:
 		else:
 			_unit_tex(GameTheme.soldier_rank_texture(m.rank, m.attacker_owner),
 				p, facing, m.attacker_owner)  # eigenes Rang-Sprite (#52/#28)
-		_occlude(p)
+		_occlude(p, door_foot)
 
 
 ## Zeichnet eine Einheit mit einer KONKRETEN Sheet-Textur (z. B. rang-spezifisches

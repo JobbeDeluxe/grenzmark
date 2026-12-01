@@ -60,6 +60,7 @@ func _initialize() -> void:
 	_test_transport_priority()
 	_test_military()
 	_test_demolish_returns_garrison()
+	_test_soldier_door_marches()
 	_test_harbor_no_planing()
 	_test_military_settings()
 	_test_occupation_by_frontier()
@@ -1140,9 +1141,140 @@ func _test_demolish_returns_garrison() -> void:
 		"#69: 2 Hafen-Garnison-Soldaten kehren in die Reserve zurück (%d)" % heco.soldiers)
 
 
-## Ufergebäude (Hafen/Werft) werden am Wasser gebaut und dürfen NICHT planiert
-## werden — sonst läuft der Planierer ins Wasser. Wirtschafts-Landhaus auf
-## unebenem Grund wird weiterhin planiert (Kontrolle).
+## #73: Türphasen, Rückweg und Speicherstand erhalten Anzahl und Rang der Soldaten.
+func _test_soldier_door_marches() -> void:
+	var map := _flat_map(36, 36)
+	var state := WorldState.new(map)
+	var eco := Economy.new(state)
+	var hq := state.place_building(12, 12, WorldState.BQ_CASTLE, true, "hq", 9, false)
+	eco.resync()
+	var gh := state.place_building(12, 19, WorldState.BQ_HUT, false, "guardhouse", 5, false)
+	if hq == null or gh == null:
+		_check(false, "#73: Testgebäude platzierbar")
+		return
+	var road := state.build_road(hq.flag_pos, gh.flag_pos)
+	_check(road != null, "#73: Rückweg vorhanden")
+	eco.resync()
+	eco.recruiting_ratio = 0
+	eco.soldiers = 1
+	eco.soldier_ranks = [0, 0, 1, 0, 0]
+	eco._tick_soldiers()
+	_check(eco.marchers.size() == 1 and eco.soldiers == 0 and gh.garrison == 0,
+		"#73: Entsandter Soldat zählt weder zur Reserve noch zur Garnison")
+	if eco.marchers.is_empty():
+		return
+	var m: Economy.Marcher = eco.marchers[0]
+	_check(m.dphase == Economy.D_OUT and m.rank == 2, "#73: Soldat tritt rangerhaltend aus HQ-Tür")
+	for tick in 1000:
+		if m.dphase == Economy.D_IN:
+			break
+		eco._tick_marchers()
+	_check(m.dphase == Economy.D_IN and gh.garrison == 0,
+		"#73: Ankunft an Flagge bucht noch keine Garnison")
+	eco._tick_marchers()
+	_check(m.dt > 0.0 and m.dt < 1.0 and gh.garrison == 0,
+		"#73: Tür-Eintritt dauert mehrere Ticks")
+	# Echte Variant-Serialisierung mitten im Türgang, ohne verlorene Anmeldungen.
+	var saved: Array = bytes_to_var(var_to_bytes(eco.soldier_marches_state()))
+	var restored := Economy.new(state)
+	restored._hq_inited = true
+	restored.resync()
+	restored.soldiers = 0
+	restored.soldier_ranks = [0, 0, 0, 0, 0]
+	restored.restore_soldier_marches(saved)
+	_check(restored.soldier_marches_state() == saved,
+		"#73: Rang, Position und Türphase überstehen Speichern/Laden")
+	_check(int(restored._inc_soldiers.get(map.idx(gh.pos.x, gh.pos.y), 0)) == 1,
+		"#73: Geladener Anmarsch verhindert doppelte Entsendung")
+	eco = restored
+	for tick in 30:
+		eco._tick_marchers()
+	_check(gh.garrison == 1 and gh.ranks_normalized()[2] == 1 and eco.marchers.is_empty(),
+		"#73: Erst an der Tür wird der richtige Rang eingebucht")
+
+	# Überbesatzung: drei unterschiedliche Ränge, zwei kehren sichtbar zurück.
+	gh.garrison = 3
+	gh.ranks = [1, 0, 1, 0, 1]
+	eco._regulate_garrisons()
+	_check(gh.garrison == 1 and eco.soldiers == 0 and eco.marchers.size() == 2,
+		"#73: Überzählige laufen zurück statt sofort verfügbar zu sein")
+	for tick in 40:
+		eco._tick_marchers()
+	saved = bytes_to_var(var_to_bytes(eco.soldier_marches_state()))
+	eco.restore_soldier_marches(saved)
+	_check(eco.soldier_marches_state() == saved, "#73: Auch Rückweg auf Straße bleibt beim Laden erhalten")
+	for tick in 1000:
+		if not eco.marchers.is_empty() and eco.marchers[0].dphase == Economy.D_IN:
+			break
+		eco._tick_marchers()
+	_check(eco.soldiers == 0 and eco.marchers.size() == 2,
+		"#73: Auch an HQ-Flagge bleibt Reserve bis zum Türeintritt leer")
+	for tick in 1000:
+		eco._tick_marchers()
+	_check(eco.soldiers == 2 and eco.soldier_ranks[0] == 1 and eco.soldier_ranks[2] == 1,
+		"#73: Rückkehr erhält beide Ränge, hoher Rang bleibt im Wachhaus")
+
+	# Abriss mit Straße: Tür-Snapshot bleibt gültig, auch ohne Gebäude im Weltzustand.
+	eco.soldiers = 0
+	eco.soldier_ranks = [0, 0, 0, 0, 0]
+	state.remove_at(gh.pos)
+	eco.resync()
+	_check(eco.marchers.size() == 1 and eco.soldiers == 0 and gh.garrison == 0,
+		"#73: Garnison läuft beim Abriss aus ehemaliger Tür")
+	eco.resync()
+	_check(eco.marchers.size() == 1, "#73: Wiederholter resync dupliziert Rückkehrer nicht")
+	for tick in 1000:
+		eco._tick_marchers()
+	_check(eco.soldiers == 1 and eco.soldier_ranks[4] == 1,
+		"#73: Abriss-Rückweg bucht den Brigadegeneral genau einmal ein")
+
+	# Straße mitten im Rückweg entfernen: keine Geisterstraße und kein Personenverlust.
+	eco.soldiers = 0
+	eco.soldier_ranks = [0, 0, 0, 0, 0]
+	eco._send_soldier_home(gh, 3)
+	for tick in 30:
+		eco._tick_marchers()
+	state._remove_road(road)
+	eco._tick_marchers()
+	_check(eco.marchers.is_empty() and eco.soldiers == 1 and eco.soldier_ranks[3] == 1,
+		"#73: Unterbrochener Rückweg nutzt einmalig verlustfreien Fallback")
+	eco._tick_marchers()
+	_check(eco.soldiers == 1, "#73: Fallback wird nicht wiederholt")
+
+	# Ziel beim Eintritt erobert: kein Soldat verstärkt versehentlich den Gegner.
+	var gh2 := state.place_building(12, 19, WorldState.BQ_HUT, false, "guardhouse", 5, false)
+	state.build_road(hq.flag_pos, gh2.flag_pos)
+	eco.resync()
+	eco._tick_soldiers()
+	for tick in 1000:
+		if not eco.marchers.is_empty() and eco.marchers[0].dphase == Economy.D_IN:
+			break
+		eco._tick_marchers()
+	gh2.owner = 1
+	for tick in 1000:
+		eco._tick_marchers()
+	_check(gh2.garrison == 0 and eco.soldiers == 1 and eco.soldier_ranks[3] == 1,
+		"#73: Erobertes Ziel wird nicht verstärkt; Soldat kehrt rangerhaltend zurück")
+
+	# Hafen nutzt die separate Storage-Abrisslogik statt bstates.
+	state.remove_at(gh2.pos)
+	eco.resync()
+	var harbor := _raw(state, gh2.pos, "harbor", 6, 0, 2, 9, false)
+	harbor.ranks = [0, 2, 0, 0, 0]
+	eco.resync()
+	eco.soldiers = 0
+	eco.soldier_ranks = [0, 0, 0, 0, 0]
+	state.remove_at(harbor.pos)
+	eco.resync()
+	_check(eco.marchers.size() == 2 and eco.soldiers == 0,
+		"#73: Hafen-Garnison nutzt sichtbaren Rückmarsch")
+	for tick in 1000:
+		eco._tick_marchers()
+	_check(eco.soldiers == 2 and eco.soldier_ranks[1] == 2,
+		"#73: Hafen-Rückkehrer kommen rangerhaltend an")
+
+
+## Ufergebäude dürfen nicht planiert werden; Wirtschafts-Landhaus bleibt Kontrolle.
 func _test_harbor_no_planing() -> void:
 	var map := _flat_map(20, 20)
 	var state := WorldState.new(map)
