@@ -176,7 +176,7 @@ Das Skelett, auf dem alles aufbaut.
 - [ ] Mehr Waffenarten / weitere Militär-Stufen (Baracke)
 
 ### Stufe 5 — Spielfluss & Inhalt
-- [x] Projekteinstieg auf Deutsch und Englisch: README.md / README.en.md,
+- [x] Projekteinstieg auf Deutsch und Englisch: README.md (Englisch als Standard) / README.de.md,
       gegenseitige Sprachlinks und Mitmach-Anleitung (#76, 2026-12-01).
 - [ ] Spielerhandbuch DE/EN für Einsteiger: Spielmechanik, Menüwege, Steuerung,
       erste Schritte und häufige Probleme; ohne Siedler-II-Vorkenntnisse (#77).
