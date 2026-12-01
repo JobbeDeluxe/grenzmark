@@ -1,5 +1,14 @@
 # Versionsstände
 
+## Noch nicht veröffentlicht — Ziel v0.0.2
+
+- Fehlende UI-Rangabzeichen und bestehende Rang-Sprites 1–4 in Blau/Rot ins
+  Repository aufgenommen; verhindert Ersatzflächen im Wachhaus-UI.
+- Deutsche und englische README mit Sprachlinks und Mitmach-Anleitung.
+- Handbuch für Einsteiger geplant (#77); dauerhafte Pflegepflicht für neue
+  Steuerungen, Menüs und Abläufe in AGENTS.md festgelegt.
+- Geplant: Deutsch/Englisch im Spiel umschaltbar und dauerhaft gespeichert (#76).
+
 ## v0.0.1 — Alpha (2026-12-01)
 
 Erster veröffentlichter, versionierter Teststand für Windows x64.

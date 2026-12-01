@@ -3,6 +3,16 @@ GRENZMARK — BEKANNTE FEHLER (KNOWN BUGS)
 Format: [Datum] (Status) Titel — Beschreibung / Verdacht / mögliche Lösung
 Status: OFFEN | IN ARBEIT | BEHOBEN
 
+[2026-12-01] (BEHOBEN IM QUELLSTAND, NICHT IN v0.0.1) Ranggrafiken fehlten im Release
+------------------------------------------------------------------------
+  Die fünf UI-Abzeichen assets/ui/ranks/rank_0.png bis rank_4.png und die
+  höheren Soldaten-Sheets (Ränge 1–4, Blau/Rot) lagen nur lokal, unversioniert.
+  Deshalb zeigte das Wachhaus im veröffentlichten Build nur Ersatzflächen.
+  Dateien gezielt ins Repository aufgenommen; _test_asset_files prüft alle
+  Abzeichen und höheren Rang-Sheets. v0.0.1 bleibt als fester Teststand unverändert;
+  die Korrektur gehört zur nächsten Version. Die neue Gefreiten-Animation bleibt
+  erhalten; weitere Animationserneuerungen laufen über #74.
+
 [2026-12-01] (BEHOBEN, SPIELTEST OFFEN) Soldaten verschwanden an der Flagge / beim Rückweg
 ------------------------------------------------------------------------
   GitHub: https://github.com/JobbeDeluxe/grenzmark/issues/73

@@ -44,7 +44,18 @@ gewollt und Teil des Experiments. Die Entwicklung wird teils live gestreamt:
   Für neue Logik möglichst einen Test in `tests/test_core.gd` ergänzen.
 - **Doku pflegen:** ROADMAP (erledigt abhaken / Neues ergänzen), bei Bugs die
   KNOWN_BUGS.txt aktualisieren.
-- **Sprache:** Code-Kommentare und Doku auf Deutsch (Projektsprache).
+- **Handbuch pflegen:** Neue/geänderte Steuerungen, Menüs, Spielregeln und
+  Abläufe im selben PR im Spielerhandbuch unter `docs/manual/` dokumentieren,
+  auf Deutsch und Englisch. Konkreten Menüpfad, Voraussetzungen, Handlung und
+  Ergebnis erklären; keine Siedler-II-Vorkenntnisse voraussetzen. Bei sichtbaren
+  Änderungen Screenshots und Versionsstand aktualisieren. Nur tatsächlich
+  vorhandenes Verhalten beschreiben, Geplantes ausdrücklich kennzeichnen.
+  Solange das Grundhandbuch noch fehlt, konkrete Ergänzungen im
+  [Handbuch-Issue #77](https://github.com/JobbeDeluxe/grenzmark/issues/77)
+  festhalten. Im PR betroffene Kapitel nennen oder begründen, warum keine
+  Handbuchänderung nötig ist.
+- **Sprache:** Code-Kommentare und technische Doku auf Deutsch (Projektsprache).
+  README und Spielerhandbuch auf Deutsch und Englisch synchron halten.
 - **Fremde Änderungen NIE verwerfen — hinterfragen!** Es können **mehrere Agenten
   und Menschen gleichzeitig** an diesem Repo arbeiten (Live-Stream, paralleles
   Testen, Design-Editor). Tauchen beim Commit Änderungen auf, die du **nicht selbst
@@ -70,6 +81,8 @@ gewollt und Teil des Experiments. Die Entwicklung wird teils live gestreamt:
 3. **Im PR angeben, welches KI-Modell/welcher Agent** die Änderung erstellt hat
    (z. B. „Modell/Agent: <Name/Version>") — das ist für dieses Projekt erwünscht.
 4. Kurz beschreiben: Was, Warum, welche Tests, welche ROADMAP-Punkte betroffen.
+5. Handbuch: aktualisierte Kapitel (DE/EN) bzw. Ergänzung in #77 angeben;
+   falls nicht betroffen, kurz begründen.
 
 ## Rechtliches / Grenzen (wichtig)
 - **Keine 1:1-Kopien** von urheberrechtlich geschütztem Material: keine

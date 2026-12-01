@@ -1,5 +1,7 @@
 # Grenzmark
 
+**Deutsch** · [English](README.en.md)
+
 **Aktuelle Testversion: v0.0.1 Alpha** — [Windows-Download und Versionshinweise](https://github.com/JobbeDeluxe/grenzmark/releases/tag/v0.0.1).
 ZIP vollständig entpacken und `Grenzmark.exe` starten. Ein Godot-Editor ist dafür
 nicht erforderlich. Änderungen: [CHANGELOG.md](CHANGELOG.md).
@@ -76,6 +78,11 @@ Godot-Darstellung.
 Details und offene Punkte stehen in [ROADMAP.md](ROADMAP.md). Bekannte Fehler
 stehen in [KNOWN_BUGS.txt](KNOWN_BUGS.txt).
 
+**Sprache:** Das Spiel ist derzeit deutsch. Für die nächste Alpha-Version
+**v0.0.2** sind Deutsch und Englisch mit umschaltbarer, gespeicherter Sprachwahl
+geplant ([Issue #76](https://github.com/JobbeDeluxe/grenzmark/issues/76)).
+Diese README ist bereits in beiden Sprachen verfügbar.
+
 ## Noch offen
 
 Die größten nächsten Baustellen sind:
@@ -118,7 +125,7 @@ Headless-Core-Test:
 Aktueller erwarteter Stand:
 
 ```text
-== Ergebnis: 1113 ok, 0 fehlgeschlagen ==
+== Ergebnis: 1126 ok, 0 fehlgeschlagen ==
 ```
 
 Die Zahl steigt, wenn neue Tests dazukommen.
@@ -140,8 +147,8 @@ Release-Builds: [docs/RELEASES.md](docs/RELEASES.md).
 | `J` | Gegner-KI wechseln |
 | `P` | Produktion des ausgewählten Gebäudes pausieren |
 | `S` | Einstellungen öffnen |
-| `F2` / `F3` | Speichern / Laden |
-| `F5` | Neues Spiel |
+| `F2` / `F3` | Schnellspeichern / Schnellladen |
+| `F5` / `F9` | Speicher- / Ladedialog |
 | `Pause` | Simulation pausieren |
 | `+` / `-` | Simulation schneller / langsamer |
 | Minimap-Klick | Kamera zentrieren |
@@ -172,6 +179,23 @@ Genauere Asset-Regeln stehen in [assets/README.md](assets/README.md).
 
 Willkommen sind vor allem Tests, Feedback, Bugberichte, Balancing-Ideen und
 KI-erstellte Pull Requests. Vor Änderungen bitte lesen:
+
+1. Zum Testen die aktuelle Alpha herunterladen oder das Projekt mit Godot starten.
+2. Für Fehler ein [Issue](https://github.com/JobbeDeluxe/grenzmark/issues) mit
+   Version, Welt-Code/Seed, Reproduktionsschritten und erwartetem/tatsächlichem
+   Verhalten eröffnen. Screenshots oder Spielstände helfen bei der Eingrenzung.
+3. Für Codeänderungen einen KI-Agenten verwenden, von `main` abzweigen, die
+   Kerntests ausführen und einen Pull Request gegen `main` erstellen. Im PR
+   Änderung, Tests und Modell/Agent nennen. Code-Kommentare und technische
+   Projektdokumentation bleiben vorerst deutsch; Beiträge und Feedback sind
+   auf Deutsch oder Englisch willkommen.
+
+Projektunterlagen (größtenteils deutsch):
+
+Ein ausführliches **Spielerhandbuch auf Deutsch und Englisch** ist in
+[Issue #77](https://github.com/JobbeDeluxe/grenzmark/issues/77) geplant:
+Spielmechanik, Menüs und Schritt-für-Schritt-Anleitungen ohne Vorkenntnisse.
+Neue Steuerungen und Abläufe müssen künftig mitdokumentiert werden.
 
 - [AGENTS.md](AGENTS.md) - Arbeitsregeln für KI-Agenten.
 - [ROADMAP.md](ROADMAP.md) - aktueller Plan und Feature-Lücken.
