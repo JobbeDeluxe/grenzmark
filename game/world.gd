@@ -3653,6 +3653,7 @@ func _build_save_data() -> Dictionary:
 		hq_people = economy.total_people(),
 		soldiers = economy.soldiers,
 		soldier_ranks = economy.soldier_ranks.duplicate(),  # Reserve je Rang (#52)
+		soldier_marches = economy.soldier_marches_state(),  # #73: Tür-/Rückmärsche
 		# Spieler-Regler (Werkzeug-Prioritäten/-Bestellungen, Rekrutierungsrate, #41).
 		tool_priority = economy.tool_priority.duplicate(),
 		tool_orders = economy.tool_orders.duplicate(),
@@ -3886,6 +3887,7 @@ func _apply_save_data(data: Dictionary) -> void:
 		economy.restore_extra_storages(extra_storages)
 	# See-Schiffe (#46) nach den Lagern zurückspielen (Fracht/Heimathafen referenzieren sie).
 	economy.restore_ships(data.get("ships", []))
+	economy.restore_soldier_marches(data.get("soldier_marches", []))
 	# Geladene Gebäude/Straßen werden direkt erzeugt (umgehen das inkrementelle
 	# Aufdecken) — daher hier einmalig die Sichtbarkeit voll aufbauen (Issue #30).
 	state.recompute_visibility()

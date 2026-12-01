@@ -172,7 +172,15 @@ static func soldier_rank_texture(rank: int, owner := 0) -> Texture2D:
 	var base := _tex("res://assets/units/soldier_rank%d.png" % r)
 	if base != null:
 		return base
-	return unit_texture("soldier", owner)
+	var generic := unit_texture("soldier", owner)
+	if generic != null:
+		return generic
+	# Alpha: fehlende Rang-Sheets nutzen die neue Grundfigur in der Teamfarbe.
+	if owner != 0:
+		var team := _tex("res://assets/units/soldier_rank0_%d.png" % owner)
+		if team != null:
+			return team
+	return _tex("res://assets/units/soldier_rank0.png")
 
 
 ## Terrain-Kurzname für Datei-Pfade (water/meadow/mountain/sand/swamp/snow).

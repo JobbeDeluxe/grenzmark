@@ -3,6 +3,27 @@ GRENZMARK — BEKANNTE FEHLER (KNOWN BUGS)
 Format: [Datum] (Status) Titel — Beschreibung / Verdacht / mögliche Lösung
 Status: OFFEN | IN ARBEIT | BEHOBEN
 
+[2026-12-01] (BEHOBEN, SPIELTEST OFFEN) Soldaten verschwanden an der Flagge / beim Rückweg
+------------------------------------------------------------------------
+  GitHub: https://github.com/JobbeDeluxe/grenzmark/issues/73
+  Soldaten erhalten Türphasen beim Verlassen des HQ und beim Betreten des
+  Militärgebäudes. Überzählige und Garnisonen abgerissener Gebäude (auch Häfen)
+  laufen zurück; Einbuchung in Garnison/Reserve erst nach Türeintritt.
+  Ränge bleiben erhalten. Ohne Straßenverbindung bzw. bei unterbrochenem Weg
+  erfolgt einmalig die verlustfreie Rückbuchung. Eroberte/ersetzte Ziele werden
+  nicht versehentlich verstärkt. Save/Load erhält laufende Tür-/Rückmärsche.
+  Prüfen: Tür-Anker und Verdeckung im Spiel, Regler herunterstellen, Abriss,
+  Speichern/Laden unterwegs. Automatische Abdeckung: _test_soldier_door_marches.
+
+[2026-12-01] (OFFEN) Menschen-Sprite-Sheets: schwache oder fehlende Laufanimationen
+------------------------------------------------------------------------
+  GitHub: https://github.com/JobbeDeluxe/grenzmark/issues/74
+  Spielerfeedback: Soldaten und Arbeiter zeigen häufig kaum echte Laufphasen.
+  Der normale Träger ist am besten, aber auch dessen Loop wirkt noch unsauber.
+  Alle Berufe/Ränge prüfen; Phasen, sechs Richtungen, Fußanker und nahtlosen Loop
+  verbessern. Neuer Gefreiter nach Spielerfreigabe in Hellblau/Rot integriert;
+  weitere Berufe und Rang-Sheets bleiben offen.
+
 
 [2026-06-24] (BEHOBEN) Abriss eines Militärgebäudes verschluckte die Garnison
 ------------------------------------------------------------------------

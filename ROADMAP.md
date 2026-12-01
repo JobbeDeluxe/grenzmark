@@ -85,7 +85,10 @@ Das Skelett, auf dem alles aufbaut.
 - [x] Hauptquartier als Senke/Lager mit Inventar
 - [ ] Feinere Stau-/Prioritätslogik, mehrere Träger pro Straße
 - [ ] Esel/Boten-Wege später
-- [ ] Animierte Lauf-Sprites (6 Weg-Richtungen)
+- [ ] Animierte Lauf-Sprites (6 Weg-Richtungen): Qualität aller Menschen-Sheets
+      überarbeiten (#74, 2026-12-01), echte nahtlose Laufzyklen und konsistente
+      Richtungen/Fußanker. Gefreiter nach Spielerfreigabe in Hellblau/Rot eingebaut;
+      weitere Berufe und Ränge folgen.
 
 ### Stufe 3 — Wirtschaft & Produktionsketten
 - [x] Lagerhaus/HQ als Quelle & Senke (zentrales Inventar)
@@ -165,11 +168,16 @@ Das Skelett, auf dem alles aufbaut.
 - [x] **Soldaten-Ränge** (Gefreiter/Unteroffizier/Leutnant/Major/Brigadegeneral, #52/#28):
       rangweise Reserve+Garnison, Münz-Beförderung als Treppe (1→2→3…), Kampf-Zähigkeit
       Rang+1, Rangerhalt im Lager (je Rang eingebucht), Rang-PNGs in UI + auf der Karte.
-- [ ] Sichtbares Tür-Marschieren der Soldaten (rein/raus) + Rückmarsch ins Lager statt
-      Teleport — #73 (geplant 2026-06-25)
+- [x] Sichtbares Tür-Marschieren der Soldaten (rein/raus) + Rückmarsch ins HQ statt
+      Teleport — #73 (2026-12-01): Einbuchung erst an der Tür, Rangerhalt bei
+      Überbesatzung/Abriss (auch Hafen), verlustfreier Fallback ohne Straße;
+      Türphasen und laufende Versorgungs-/Rückmärsche werden gespeichert.
+      Sichtprüfung im Spiel steht noch aus.
 - [ ] Mehr Waffenarten / weitere Militär-Stufen (Baracke)
 
 ### Stufe 5 — Spielfluss & Inhalt
+- [x] Erster versionierter Alpha-Stand v0.0.1 mit Windows-x64-Export,
+      Versionsanzeige im Menü, Changelog und reproduzierbarem Buildskript (2026-12-01).
 - [x] Speichern/Laden (Struktur + HQ-Lager) — F2/F3
 - [x] In-Game-UI: kompakte Hauptleiste unten, Minikarte, Vorrats-Anzeige
 - [x] Bau-Menü zeigt Gebäude-Sprites als Button-Icons (wenn vorhanden)
