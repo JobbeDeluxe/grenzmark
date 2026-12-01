@@ -21,7 +21,8 @@ Status: OFFEN | IN ARBEIT | BEHOBEN
   Spielerfeedback: Soldaten und Arbeiter zeigen häufig kaum echte Laufphasen.
   Der normale Träger ist am besten, aber auch dessen Loop wirkt noch unsauber.
   Alle Berufe/Ränge prüfen; Phasen, sechs Richtungen, Fußanker und nahtlosen Loop
-  verbessern. Neue Gefreiten-Grafik zunächst nur als Vergleich zur Spielerprüfung.
+  verbessern. Neuer Gefreiter nach Spielerfreigabe in Hellblau/Rot integriert;
+  weitere Berufe und Rang-Sheets bleiben offen.
 
 
 [2026-06-24] (BEHOBEN) Abriss eines Militärgebäudes verschluckte die Garnison

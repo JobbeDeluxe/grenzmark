@@ -1819,6 +1819,13 @@ func _test_catalog_complete() -> void:
 
 
 func _test_asset_files() -> void:
+	for suffix in ["", "_1"]:
+		var image := Image.load_from_file("res://assets/units/soldier_rank0%s.png" % suffix)
+		_check(image != null and not image.is_empty(), "Gefreiten-Sheet ladbar: %s" % suffix)
+		if image != null and not image.is_empty():
+			_check(image.get_width() == 1024 and image.get_height() == 1536,
+				"Gefreiter: Raster 4 × 6 mit 256-Pixel-Zellen")
+			_check(image.get_pixel(0, 0).a == 0.0, "Gefreiter: transparenter Hintergrund")
 	for id in ["water", "meadow", "mountain", "mountain_meadow", "sand", "swamp", "snow"]:
 		_check(FileAccess.file_exists("res://assets/terrain/%s.png" % id),
 			"Terrain-Textur vorhanden: %s" % id)

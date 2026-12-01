@@ -61,6 +61,11 @@ func _ready() -> void:
 	UISkin.apply_label(sub, true, 13)
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_main_page.add_child(sub)
+	var version := Label.new()
+	version.text = "v%s · Alpha" % ProjectSettings.get_setting("application/config/version", "0.0.1")
+	UISkin.apply_label(version, true, 12)
+	version.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_main_page.add_child(version)
 
 	_button(_main_page, "Neues Spiel", _show_new_game_page)
 	var load_btn := _button(_main_page, "Spiel laden", _show_load_page)

@@ -1,5 +1,9 @@
 # Grenzmark
 
+**Aktuelle Testversion: v0.0.1 Alpha** — [Windows-Download und Versionshinweise](https://github.com/JobbeDeluxe/grenzmark/releases/tag/v0.0.1).
+ZIP vollständig entpacken und `Grenzmark.exe` starten. Ein Godot-Editor ist dafür
+nicht erforderlich. Änderungen: [CHANGELOG.md](CHANGELOG.md).
+
 Grenzmark ist ein Godot-4-Aufbauspiel im Geist von **Die Siedler II**,
 **Return to the Roots** und **Widelands**. Ziel ist nicht ein 1:1-Klon, sondern
 eine eigene, frei austauschbare Neuimplementierung der klassischen Spielmechanik:
@@ -114,10 +118,12 @@ Headless-Core-Test:
 Aktueller erwarteter Stand:
 
 ```text
-== Ergebnis: 735 ok, 0 fehlgeschlagen ==
+== Ergebnis: 1113 ok, 0 fehlgeschlagen ==
 ```
 
 Die Zahl steigt, wenn neue Tests dazukommen.
+
+Release-Builds: [docs/RELEASES.md](docs/RELEASES.md).
 
 ## Steuerung
 

@@ -87,7 +87,8 @@ Das Skelett, auf dem alles aufbaut.
 - [ ] Esel/Boten-Wege später
 - [ ] Animierte Lauf-Sprites (6 Weg-Richtungen): Qualität aller Menschen-Sheets
       überarbeiten (#74, 2026-12-01), echte nahtlose Laufzyklen und konsistente
-      Richtungen/Fußanker. Erster Gefreiten-Entwurf als Vergleich, noch kein Austausch.
+      Richtungen/Fußanker. Gefreiter nach Spielerfreigabe in Hellblau/Rot eingebaut;
+      weitere Berufe und Ränge folgen.
 
 ### Stufe 3 — Wirtschaft & Produktionsketten
 - [x] Lagerhaus/HQ als Quelle & Senke (zentrales Inventar)
@@ -175,6 +176,8 @@ Das Skelett, auf dem alles aufbaut.
 - [ ] Mehr Waffenarten / weitere Militär-Stufen (Baracke)
 
 ### Stufe 5 — Spielfluss & Inhalt
+- [x] Erster versionierter Alpha-Stand v0.0.1 mit Windows-x64-Export,
+      Versionsanzeige im Menü, Changelog und reproduzierbarem Buildskript (2026-12-01).
 - [x] Speichern/Laden (Struktur + HQ-Lager) — F2/F3
 - [x] In-Game-UI: kompakte Hauptleiste unten, Minikarte, Vorrats-Anzeige
 - [x] Bau-Menü zeigt Gebäude-Sprites als Button-Icons (wenn vorhanden)
