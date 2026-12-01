@@ -1,114 +1,109 @@
 # Grenzmark
 
-**Deutsch** · [English](README.en.md)
+**English** · [Deutsch](README.de.md)
 
-**Aktuelle Testversion: v0.0.1 Alpha** — [Windows-Download und Versionshinweise](https://github.com/JobbeDeluxe/grenzmark/releases/tag/v0.0.1).
-ZIP vollständig entpacken und `Grenzmark.exe` starten. Ein Godot-Editor ist dafür
-nicht erforderlich. Änderungen: [CHANGELOG.md](CHANGELOG.md).
+**Current test release: v0.0.1 Alpha** — [Windows download and release notes](https://github.com/JobbeDeluxe/grenzmark/releases/tag/v0.0.1).
+Extract the entire ZIP and run `Grenzmark.exe`. You do not need the Godot editor
+to play. Changes: [CHANGELOG.md](CHANGELOG.md) (German).
 
-Grenzmark ist ein Godot-4-Aufbauspiel im Geist von **Die Siedler II**,
-**Return to the Roots** und **Widelands**. Ziel ist nicht ein 1:1-Klon, sondern
-eine eigene, frei austauschbare Neuimplementierung der klassischen Spielmechanik:
-Warenkreisläufe, Flaggen, Straßen, Träger, Baustellen, Produktionsketten,
-Grenzen, Soldaten, KI und später eine deterministische Multiplayer-Basis.
+Grenzmark is a Godot 4 settlement strategy game inspired by **The Settlers II**
+(*Die Siedler II*), **Return to the Roots**, and **Widelands**. It aims to recreate
+the classic gameplay with an original implementation and replaceable assets:
+goods networks, flags, roads, carriers, construction, production chains,
+territory, soldiers, AI, and eventually a deterministic multiplayer foundation.
 
-**Wichtig:** Es werden keine originalen Spiel-Dateien, Grafiken, Daten oder
-Codeabschnitte aus den Vorbildern verwendet. Konzepte als Inspiration sind okay,
-kopierte geschützte Inhalte nicht.
+**Asset and code policy:** We do not use original game files, graphics, data, or
+copied code from these games. Gameplay concepts are inspiration; protected
+content must not be copied.
 
-## 100 % KI-Projekt
+## A 100% AI-written project
 
-Grenzmark ist bewusst als Experiment angelegt: **Code und möglichst auch Assets
-entstehen zu 100 % durch KI-Agenten.** Menschen testen, geben Feedback und setzen
-die Richtung, schreiben aber nicht selbst am Projekt mit. Die Entwicklung wird
-teilweise live begleitet:
+Grenzmark is an intentional experiment: **all code, and ideally all assets, is
+created by AI agents.** Humans test the game, provide feedback, and guide its
+direction rather than authoring the code. Development is sometimes streamed:
 
 - Twitch: [twitch.tv/jobbedeluxe](https://www.twitch.tv/jobbedeluxe)
-- Hauptrepo: [github.com/JobbeDeluxe/grenzmark](https://github.com/JobbeDeluxe/grenzmark)
-- Agenten-Regeln: [AGENTS.md](AGENTS.md)
+- Main repository: [github.com/JobbeDeluxe/grenzmark](https://github.com/JobbeDeluxe/grenzmark)
+- Agent instructions: [AGENTS.md](AGENTS.md) (German, with an English summary)
 
-Pull Requests sollen angeben, welches KI-Modell oder welcher Agent die Änderung
-erstellt hat.
+Pull requests must identify the AI model or agent that created the change.
 
-## Eindruck
+## Screenshots and previews
 
-Die ersten Bilder zeigen aktuelle Spielstände aus dem laufenden Prototyp.
-Darunter folgen austauschbare Asset- und Design-Previews. Im Spiel werden die
-eigentlichen PNGs aus den Asset-Ordnern geladen; fehlen Dateien, zeichnet Godot
-vorläufige Platzhalter.
+The first images show the prototype in play. The others are asset and design
+previews. The game loads PNGs from its asset folders and uses placeholders when
+an asset is missing.
 
 <p align="center">
-  <img src="docs/screenshots/ingame-preview-2026-06-15.png" alt="Aktuelles Ingame-Bild mit Hauptquartier und Küste" width="48%">
-  <img src="docs/screenshots/ingame-economy-2026-06-16.png" alt="Aktuelles Ingame-Bild mit Wirtschaft, Wegen und Bergwerk" width="48%">
-</p>
-
-<p align="center">
-  <img src="assets/designs/terrain_preview_v1.png" alt="Terrain-Preview" width="48%">
-  <img src="assets/designs/buildings_preview_v2.png" alt="Gebäude-Preview" width="48%">
+  <img src="docs/screenshots/ingame-preview-2026-06-15.png" alt="In-game headquarters and coast" width="48%">
+  <img src="docs/screenshots/ingame-economy-2026-06-16.png" alt="In-game economy, roads, and mining" width="48%">
 </p>
 <p align="center">
-  <img src="assets/designs/field_growth_contact_v3.png" alt="Kornfeld-Phasen" width="48%">
-  <img src="assets/designs/tool_icons_contact_v3.png" alt="Werkzeug-Icons" width="48%">
+  <img src="assets/designs/terrain_preview_v1.png" alt="Terrain preview" width="48%">
+  <img src="assets/designs/buildings_preview_v2.png" alt="Building preview" width="48%">
+</p>
+<p align="center">
+  <img src="assets/designs/field_growth_contact_v3.png" alt="Field growth stages" width="48%">
+  <img src="assets/designs/tool_icons_contact_v3.png" alt="Tool icons" width="48%">
 </p>
 
-## Aktueller Stand
+## Current state
 
-Grenzmark ist ein spielbarer Prototyp mit klar getrenntem Simulationskern und
-Godot-Darstellung.
+Grenzmark is a playable prototype with a simulation core separated from rendering
+and user interface code.
 
 - **Engine:** Godot 4.6.3, GDScript.
-- **Architektur:** `core/` enthält die reine, deterministische Simulation;
-  `game/` enthält Rendering, Eingabe und UI.
-- **Simulation:** feste 30-Hz-Ticks, Tests laufen headless ohne Szenenbaum.
-- **Karte:** versetztes Dreiecks-/Hex-Gitter mit sechs Nachbarn, Höhen,
-  Terrain-Dreiecken, Bäumen, Steinen, Erzen und endlichen Fischgründen.
-- **Bauen:** Bauplätze, Flaggen, Straßen, Bauhilfe, Abriss, Baustellen,
-  Materiallieferung und zweistufiger Ausbau.
-- **Wirtschaft:** Hauptquartier, zusätzliche Lagerhäuser, Warenbestand,
-  Träger, Wegefindung, Produktionsketten, Werkzeuge, Arbeiter und Personenlogik.
-- **Produktion:** Holz, Bretter, Stein, Nahrung, Werkzeugketten, Landwirtschaft
-  mit Feldphasen von Saat bis Ernte oder Verfall.
-- **Militär:** Territorium, Militärgebäude, Soldaten, Angriff, Eroberung,
-  Katapult-Logik, einfache Gegner-KI und KI-Plugin-Schnittstelle.
-- **UI:** Hauptmenü, untere Hauptleiste, Baumenü, Inventar, Gebäudefenster,
-  Minimap, Nebel/Bauhilfe, Einstellungen und Design-Editor.
-- **Assets:** austauschbare PNGs plus `assets/design.json`, `assets/tuning.json`
-  und `assets/ui.json` für Größen, Positionen, Tuning und UI-Skin.
+- **Architecture:** `core/` contains the scene-tree-independent, deterministic
+  simulation; `game/` contains rendering, input, and UI.
+- **Simulation:** fixed 30 Hz ticks; core tests run headlessly.
+- **Map:** staggered triangular/hexagonal grid with six neighbors, heights,
+  terrain triangles, trees, stones, ore deposits, and finite fishing grounds.
+- **Construction:** building sites, flags, roads, building overlays, demolition,
+  material deliveries, and two-stage construction.
+- **Economy:** headquarters, additional warehouses, inventories, carriers,
+  routing, production chains, tools, workers, and population management.
+- **Production:** timber, planks, stone, food, tools, and farming with field
+  stages from sowing to harvest or decay.
+- **Military:** territory, military buildings, soldiers, attacks, conquest,
+  catapults, basic enemy AI, and an AI plugin interface.
+- **UI:** main menu, bottom toolbar, construction menu, inventories, building
+  windows, minimap, fog of war, settings, and a design editor.
+- **Assets:** replaceable PNGs; `assets/design.json`, `assets/tuning.json`, and
+  `assets/ui.json` configure sizes, positions, gameplay values, and UI appearance.
 
-Details und offene Punkte stehen in [ROADMAP.md](ROADMAP.md). Bekannte Fehler
-stehen in [KNOWN_BUGS.txt](KNOWN_BUGS.txt).
+See [ROADMAP.md](ROADMAP.md) for the plan and [KNOWN_BUGS.txt](KNOWN_BUGS.txt) for
+known problems. These documents are currently in German.
 
-**Sprache:** Das Spiel ist derzeit deutsch. Für die nächste Alpha-Version
-**v0.0.2** sind Deutsch und Englisch mit umschaltbarer, gespeicherter Sprachwahl
-geplant ([Issue #76](https://github.com/JobbeDeluxe/grenzmark/issues/76)).
-Diese README ist bereits in beiden Sprachen verfügbar.
+**Language:** The game currently uses German. The next Alpha release, **v0.0.2**,
+is planned to include German and English with a switchable, saved language
+preference ([issue #76](https://github.com/JobbeDeluxe/grenzmark/issues/76)).
+This README is already available in both languages.
 
-## Noch offen
+## Work ahead
 
-Die größten nächsten Baustellen sind:
+- Further UI and usability improvements in roadmap stage 8.
+- Complete and improved walking animations for carriers, workers, builders,
+  and every soldier rank.
+- More missions, map generation options, and objectives.
+- Sound, music, additional languages, and multiplayer preparation.
+- More tests for economy, military, and AI edge cases.
 
-- UI-Ausbau und Bedienkomfort in Stufe 8 der Roadmap.
-- Vollständige Sprite-Sheets für Träger, Arbeiter, Bauarbeiter und Soldaten.
-- Soldaten-Rang-Grafiken und bessere Bewegungsanimationen.
-- Mehr Missionen, Kartengenerator-Optionen und Spielziele.
-- Sound, Musik, zusätzliche Sprachen und Multiplayer-Vorbereitung.
-- Weitere Tests für Randfälle in Wirtschaft, Militär und KI.
+## Run from source
 
-## Starten
+Godot binaries are not committed to this repository. Download **Godot 4.6.3
+stable** from the [official archive](https://godotengine.org/download/archive/4.6.3-stable/)
+and open this folder as a project.
 
-Godot-Binaries werden nicht ins Repo eingecheckt. Lade Godot 4.6.3 stable von
-der offiziellen Godot-Seite und öffne diesen Ordner als Projekt.
-
-Empfohlene lokale Dateinamen:
+Suggested local filenames on Windows:
 
 ```text
 Godot_v4.6.3-stable_win64.exe
 Godot_v4.6.3-stable_win64_console.exe
 ```
 
-Start aus Godot: Projekt öffnen und `F5` drücken.
+In the Godot editor, open the project and press `F5` to run it.
 
-Start aus PowerShell, wenn die Godot-Exe im Projektordner liegt:
+From PowerShell, with the executable in the project folder:
 
 ```powershell
 .\Godot_v4.6.3-stable_win64.exe --path .
@@ -116,97 +111,93 @@ Start aus PowerShell, wenn die Godot-Exe im Projektordner liegt:
 
 ## Tests
 
-Headless-Core-Test:
+Run the headless core tests:
 
 ```powershell
 .\Godot_v4.6.3-stable_win64_console.exe --headless --path . --script res://tests/test_core.gd
 ```
 
-Aktueller erwarteter Stand:
+Current expected result (the test output is German):
 
 ```text
 == Ergebnis: 1126 ok, 0 fehlgeschlagen ==
 ```
 
-Die Zahl steigt, wenn neue Tests dazukommen.
+This means 1126 checks passed and none failed. The count grows as tests are added.
+Release build instructions: [docs/RELEASES.md](docs/RELEASES.md) (German).
 
-Release-Builds: [docs/RELEASES.md](docs/RELEASES.md).
+## Controls
 
-## Steuerung
-
-| Eingabe | Aktion |
+| Input | Action |
 |---|---|
-| Rechte oder mittlere Maustaste ziehen | Karte verschieben |
-| Mausrad | Zoomen |
-| Linksklick | Aktuelle Aktion ausführen oder Objekt auswählen |
-| Untere Leiste / Baumenü | Bau- und Spielmodus wählen |
-| `1` / `2` / `9` / `0` | Flagge / Straße / Abriss / Auswahl |
-| `Leertaste` | Bauplätze, Flaggen und Straßenhilfe anzeigen |
-| `F` | Nebelanzeige umschalten |
-| `K` | Gegner-KI ein- oder ausschalten |
-| `J` | Gegner-KI wechseln |
-| `P` | Produktion des ausgewählten Gebäudes pausieren |
-| `S` | Einstellungen öffnen |
-| `F2` / `F3` | Schnellspeichern / Schnellladen |
-| `F5` / `F9` | Speicher- / Ladedialog |
-| `Pause` | Simulation pausieren |
-| `+` / `-` | Simulation schneller / langsamer |
-| Minimap-Klick | Kamera zentrieren |
+| Drag with right or middle mouse button | Pan the map |
+| Mouse wheel | Zoom |
+| Left click | Perform the current action or select an object |
+| Bottom toolbar / construction menu | Select building and interaction modes |
+| `1` / `2` / `9` / `0` | Flag / road / demolish / select |
+| `Space` | Show building sites, flags, and road helpers |
+| `F` | Toggle fog display |
+| `K` | Enable or disable enemy AI |
+| `J` | Switch enemy AI |
+| `P` | Pause production in the selected building |
+| `S` | Open settings |
+| `F2` / `F3` | Quick save / quick load |
+| `F5` / `F9` | Save / load dialog |
+| `Pause` | Pause simulation |
+| `+` / `-` | Speed up / slow down simulation |
+| Click minimap | Center the camera |
 
-## Assets und Anpassung
+## Assets and customization
 
-Das Spiel lädt PNGs aus `assets/` und fällt sonst auf Platzhalter zurück. So kann
-das Aussehen ohne Codeänderung ersetzt werden.
+The game loads PNGs from `assets/` and falls back to placeholders when files are
+missing. Artwork can therefore be replaced without editing code.
 
-Wichtige Orte:
+- `assets/terrain/`: water, grassland, mountains, mountain meadows, sand, and swamp.
+- `assets/roads/`: road and cobblestone variants.
+- `assets/buildings/`: sprites matching the building definitions.
+- `assets/objects/`: trees, stones, ore, and other map objects.
+- `assets/goods/`: goods icons matching `core/goods.gd`.
+- `assets/units/`: unit sprite sheets.
+- `assets/ui/`: UI skin, menu background, controls, and rank badges.
+- `assets/designs/`: design drafts, contact sheets, and asset references.
 
-- `assets/terrain/` - Terrain-Kacheln wie Wasser, Wiese, Berg, Bergwiese, Sand und Sumpf.
-- `assets/roads/` - Straßen- und Pflastervarianten.
-- `assets/buildings/` - Gebäudesprites passend zu den Gebäude-Definitionen.
-- `assets/objects/` - Bäume, Steine, Erz und andere Kartenobjekte.
-- `assets/goods/` - Waren-Icons passend zu `core/goods.gd`.
-- `assets/units/` - optionale Sprite-Sheets für Einheiten.
-- `assets/ui/` - UI-Skin, Menühintergrund und Steuerelemente.
-- `assets/designs/` - Design-Entwürfe, Kontaktbögen und Asset-Vorlagen.
+The in-game design editor saves sizes, entrances, and positions in
+`assets/design.json`. Gameplay tuning lives in `assets/tuning.json`; UI settings
+live in `assets/ui.json`.
 
-Der Design-Editor im Spiel schreibt Maße, Eingänge und Positionen nach
-`assets/design.json`. Tuning-Werte liegen in `assets/tuning.json`, UI-Werte in
-`assets/ui.json`.
+See [assets/README.md](assets/README.md) for exact formats and asset rules (German).
 
-Genauere Asset-Regeln stehen in [assets/README.md](assets/README.md).
+## Get involved
 
-## Mitmachen
+Playtesting, feedback, bug reports, balancing ideas, and **AI-written pull
+requests** are welcome. Feedback and contributions may be in German or English.
 
-Willkommen sind vor allem Tests, Feedback, Bugberichte, Balancing-Ideen und
-KI-erstellte Pull Requests. Vor Änderungen bitte lesen:
+1. Download the current Alpha or run the project with Godot.
+2. Report bugs through [GitHub Issues](https://github.com/JobbeDeluxe/grenzmark/issues).
+   Include the version, world code/seed, reproduction steps, and expected versus
+   actual behavior. Screenshots or savegames help.
+3. For code changes, work with an AI agent, branch from `main`, run the core
+   tests, and submit a pull request against `main`. Describe the change and its
+   validation, and identify the model/agent. Code comments and technical project
+   documentation remain German for now.
 
-1. Zum Testen die aktuelle Alpha herunterladen oder das Projekt mit Godot starten.
-2. Für Fehler ein [Issue](https://github.com/JobbeDeluxe/grenzmark/issues) mit
-   Version, Welt-Code/Seed, Reproduktionsschritten und erwartetem/tatsächlichem
-   Verhalten eröffnen. Screenshots oder Spielstände helfen bei der Eingrenzung.
-3. Für Codeänderungen einen KI-Agenten verwenden, von `main` abzweigen, die
-   Kerntests ausführen und einen Pull Request gegen `main` erstellen. Im PR
-   Änderung, Tests und Modell/Agent nennen. Code-Kommentare und technische
-   Projektdokumentation bleiben vorerst deutsch; Beiträge und Feedback sind
-   auf Deutsch oder Englisch willkommen.
+Before making changes, read the project documents (mostly German):
 
-Projektunterlagen (größtenteils deutsch):
+A detailed **player manual in German and English** is planned in
+[issue #77](https://github.com/JobbeDeluxe/grenzmark/issues/77), covering game
+mechanics, menus, and step-by-step instructions without prior Settlers knowledge.
+New controls and workflows must be documented alongside their implementation.
 
-Ein ausführliches **Spielerhandbuch auf Deutsch und Englisch** ist in
-[Issue #77](https://github.com/JobbeDeluxe/grenzmark/issues/77) geplant:
-Spielmechanik, Menüs und Schritt-für-Schritt-Anleitungen ohne Vorkenntnisse.
-Neue Steuerungen und Abläufe müssen künftig mitdokumentiert werden.
+- [AGENTS.md](AGENTS.md): agent workflow and project rules; English summary at the top.
+- [ROADMAP.md](ROADMAP.md): current plan and gameplay gaps.
+- [KNOWN_BUGS.txt](KNOWN_BUGS.txt): known issues.
+- [assets/README.md](assets/README.md): asset formats and licensing requirements.
 
-- [AGENTS.md](AGENTS.md) - Arbeitsregeln für KI-Agenten.
-- [ROADMAP.md](ROADMAP.md) - aktueller Plan und Feature-Lücken.
-- [KNOWN_BUGS.txt](KNOWN_BUGS.txt) - bekannte Probleme.
-- [assets/README.md](assets/README.md) - Asset-Formate und rechtliche Hinweise.
+Never discard somebody else's local changes. Keep simulation code deterministic
+and separate from rendering. Do not contribute proprietary files, original game
+graphics, or copied code from commercial games or other projects.
 
-Bitte keine proprietären Dateien, keine Originalgrafiken und keine kopierten
-Codeabschnitte aus kommerziellen Spielen oder fremden Projekten einreichen.
+## License
 
-## Lizenz
-
-Code und enthaltene eigene oder generierte Projektassets stehen unter der
-MIT-Lizenz, sofern eine Datei nichts anderes sagt. Siehe [LICENSE](LICENSE) und
-[NOTICE.md](NOTICE.md).
+Code and included original or generated project assets use the MIT License
+unless a file states otherwise. See [LICENSE](LICENSE) and [NOTICE.md](NOTICE.md).
