@@ -1819,6 +1819,14 @@ func _test_catalog_complete() -> void:
 
 
 func _test_asset_files() -> void:
+	# Fehlende, nur lokal vorhandene Rang-Dateien dürfen beim Release nicht durchrutschen.
+	for rank in range(Economy.SOLDIER_RANKS):
+		_check(GameTheme.rank_badge_texture(rank) != null,
+			"UI-Rangabzeichen ladbar: %s" % Economy.RANK_NAMES[rank])
+		if rank > 0:
+			for suffix in ["", "_1"]:
+				_check(FileAccess.file_exists("res://assets/units/soldier_rank%d%s.png" % [rank, suffix]),
+					"Rang-Sheet vorhanden: %d%s" % [rank, suffix])
 	for suffix in ["", "_1"]:
 		var image := Image.load_from_file("res://assets/units/soldier_rank0%s.png" % suffix)
 		_check(image != null and not image.is_empty(), "Gefreiten-Sheet ladbar: %s" % suffix)
