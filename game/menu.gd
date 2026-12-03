@@ -30,6 +30,7 @@ var _map_controls: Array = []
 
 
 func _ready() -> void:
+	add_to_group("localized_views")
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 
 	_add_background()
@@ -57,7 +58,7 @@ func _ready() -> void:
 	_main_page.add_child(title)
 
 	var sub := Label.new()
-	sub.text = "klassischer Aufbau auf Knoten, Flaggen und Wegen"
+	sub.text = tr("klassischer Aufbau auf Knoten, Flaggen und Wegen")
 	UISkin.apply_label(sub, true, 13)
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_main_page.add_child(sub)
@@ -67,19 +68,26 @@ func _ready() -> void:
 	version.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_main_page.add_child(version)
 
-	_button(_main_page, "Neues Spiel", _show_new_game_page)
-	var load_btn := _button(_main_page, "Spiel laden", _show_load_page)
+	_button(_main_page, tr("Neues Spiel"), _show_new_game_page)
+	var load_btn := _button(_main_page, tr("Spiel laden"), _show_load_page)
 	load_btn.disabled = SaveManager.list_saves().is_empty()
-	_button(_main_page, "Einstellungen", _show_settings_page)
+	_button(_main_page, tr("Einstellungen"), _show_settings_page)
+	_button(_main_page, "Handbuch", func(): get_node("/root/Localization").open_manual(self))
 	_build_new_game_panel(box)
 	_build_settings_panel(box)
 	_build_load_panel(box)
-	_button(_main_page, "Beenden", _on_quit)
+	_button(_main_page, tr("Beenden"), _on_quit)
 	if _open_settings_after_reload:
 		_open_settings_after_reload = false
 		_show_settings_page()
 	else:
 		_show_main_page()
+
+
+func refresh_language() -> void:
+	for node in find_children("*", "Label", true, false):
+		if node.text.begins_with("UI-Groesse:") or node.text.begins_with("UI size:"):
+			node.text = tr("UI-Groesse: %s") % tr(UISkin.ui_scale_name())
 
 
 func _add_background() -> void:
@@ -137,23 +145,23 @@ func _build_new_game_panel(box: Container) -> void:
 	_new_game_panel.add_child(inner)
 
 	var title := Label.new()
-	title.text = "Neues Spiel"
+	title.text = tr("Neues Spiel")
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	UISkin.apply_label(title, false, 20)
 	inner.add_child(title)
 
 	var hint := Label.new()
-	hint.text = "Seed, Groesse und Gegnerzahl bestimmen den Welt-Hash."
+	hint.text = tr("Seed, Groesse und Gegnerzahl bestimmen den Welt-Hash.")
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	UISkin.apply_label(hint, true, 11)
 	inner.add_child(hint)
 
 	_add_map_settings_controls(inner)
 
-	var start := _button(inner, "Spiel starten", _on_new)
+	var start := _button(inner, tr("Spiel starten"), _on_new)
 	start.custom_minimum_size = Vector2(180, 36) * UISkin.ui_scale()
 
-	var back := _button(inner, "Zurueck", _show_main_page)
+	var back := _button(inner, tr("Zurueck"), _show_main_page)
 	back.custom_minimum_size = Vector2(160, 34) * UISkin.ui_scale()
 
 
@@ -173,13 +181,14 @@ func _build_settings_panel(box: Container) -> void:
 	scroll.add_child(inner)
 
 	var title := Label.new()
-	title.text = "Einstellungen"
+	title.text = tr("Einstellungen")
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	UISkin.apply_label(title, false, 20)
 	inner.add_child(title)
 
 	var info := Label.new()
-	info.text = "UI-Groesse: %s" % UISkin.ui_scale_name()
+	get_node("/root/Localization").add_selector(inner)
+	info.text = tr("UI-Groesse: %s") % tr(UISkin.ui_scale_name())
 	UISkin.apply_label(info, true, 12)
 	inner.add_child(info)
 
@@ -194,30 +203,30 @@ func _build_settings_panel(box: Container) -> void:
 	inner.add_child(sep)
 
 	var start_title := Label.new()
-	start_title.text = "Startoptionen"
+	start_title.text = tr("Startoptionen")
 	UISkin.apply_label(start_title, false, 14)
 	inner.add_child(start_title)
 
-	_checkbox(inner, "Bauhilfe beim Start zeigen", "start_build_spots", false)
+	_checkbox(inner, tr("Bauhilfe beim Start zeigen"), "start_build_spots", false)
 	# Nebel des Krieges ist standardmäßig AN (#62) — nur durch explizites Abwählen aus.
-	_checkbox(inner, "Nebel des Krieges starten", "start_fog", true)
-	_checkbox(inner, "KI-Gegner aktiv", "start_ai", true)
+	_checkbox(inner, tr("Nebel des Krieges starten"), "start_fog", true)
+	_checkbox(inner, tr("KI-Gegner aktiv"), "start_ai", true)
 	# Im Original gibt es keine dauerhafte Warenleiste oben — daher abwählbar (Standard: aus).
-	_checkbox(inner, "Warenleiste oben anzeigen", "show_resource_bar", false)
+	_checkbox(inner, tr("Warenleiste oben anzeigen"), "show_resource_bar", false)
 	# Waren an Flaggen: dicht gestapelt (Original) oder als übersichtliches Raster (#38).
-	_checkbox(inner, "Waren dicht stapeln (Original)", "goods_cluster_layout", true)
+	_checkbox(inner, tr("Waren dicht stapeln (Original)"), "goods_cluster_layout", true)
 	# Schwierigkeits-Option (#54): kein Gold auf der Karte — Gold-Vorkommen werden Kohle.
-	_checkbox(inner, "Gold durch Kohle ersetzen (schwerer)", "map_replace_gold", false)
+	_checkbox(inner, tr("Gold durch Kohle ersetzen (schwerer)"), "map_replace_gold", false)
 
 	# Spielregeln (#67): vor dem Spiel gewählte Hausregeln. Im Spiel bleiben sie
 	# umschaltbar; hier wird nur die Vorwahl für ein neues Spiel festgelegt.
 	inner.add_child(HSeparator.new())
 	var rules_title := Label.new()
-	rules_title.text = "Spielregeln"
+	rules_title.text = tr("Spielregeln")
 	UISkin.apply_label(rules_title, false, 14)
 	inner.add_child(rules_title)
-	_checkbox(inner, "Ressourcen-Outbox: Straßenträger holt Ware aus dem Haus", "rule_output_via_carrier", false)
-	_checkbox(inner, "Minen nehmen auch Bier als Nahrung", "rule_mines_accept_beer", false)
+	_checkbox(inner, tr("Ressourcen-Outbox: Straßenträger holt Ware aus dem Haus"), "rule_output_via_carrier", false)
+	_checkbox(inner, tr("Minen nehmen auch Bier als Nahrung"), "rule_mines_accept_beer", false)
 
 	# Karteneinstellungen gehören nur ins "Neues Spiel"-Tab — hier raus.
 	inner.add_child(HSeparator.new())
@@ -229,15 +238,15 @@ func _build_settings_panel(box: Container) -> void:
 	dev_title.text = "Dev/Test"
 	UISkin.apply_label(dev_title, false, 14)
 	_dev_section.add_child(dev_title)
-	_checkbox(_dev_section, "Startterritorium = ganze Karte", "dev_full_territory", false)
-	_checkbox(_dev_section, "Erze sichtbar", "dev_show_ore", false)
-	_checkbox(_dev_section, "Alles aufgedeckt", "dev_reveal_all", false)
-	_checkbox(_dev_section, "Ressourcen manipulierbar", "dev_resources_editable", false)
+	_checkbox(_dev_section, tr("Startterritorium = ganze Karte"), "dev_full_territory", false)
+	_checkbox(_dev_section, tr("Erze sichtbar"), "dev_show_ore", false)
+	_checkbox(_dev_section, tr("Alles aufgedeckt"), "dev_reveal_all", false)
+	_checkbox(_dev_section, tr("Ressourcen manipulierbar"), "dev_resources_editable", false)
 
-	var editor_btn := _button(inner, "Design-Editor", _on_editor)
+	var editor_btn := _button(inner, tr("Design-Editor"), _on_editor)
 	editor_btn.custom_minimum_size = Vector2(160, 34) * UISkin.ui_scale()
 
-	var back := _button(inner, "Zurück", _show_main_page)
+	var back := _button(inner, tr("Zurück"), _show_main_page)
 	back.custom_minimum_size = Vector2(160, 34) * UISkin.ui_scale()
 
 
@@ -271,7 +280,7 @@ func _add_map_settings_controls(box: Container) -> void:
 
 	# --- Welt-Seed (teilbarer Code) + Wuerfel-Button ---
 	var seed_caption := Label.new()
-	seed_caption.text = "Welt-Seed (zum Teilen)  —  DEVMAP = Testkarte"
+	seed_caption.text = tr("Welt-Seed (zum Teilen)  —  DEVMAP = Testkarte")
 	UISkin.apply_label(seed_caption, true, 11)
 	box.add_child(seed_caption)
 
@@ -292,7 +301,7 @@ func _add_map_settings_controls(box: Container) -> void:
 
 	var dice := Button.new()
 	dice.text = "🎲"
-	dice.tooltip_text = "Neuen Zufalls-Seed wuerfeln"
+	dice.tooltip_text = tr("Neuen Zufalls-Seed wuerfeln")
 	UISkin.apply_button(dice)
 	dice.custom_minimum_size = Vector2(40, 30) * UISkin.ui_scale()
 	dice.pressed.connect(_on_new_seed)
@@ -300,7 +309,7 @@ func _add_map_settings_controls(box: Container) -> void:
 
 	# --- Kartengroesse: frei eingebbar + Vorschlag-Buttons ---
 	var size_caption := Label.new()
-	size_caption.text = "Kartengroesse (frei, z. B. 200x100)"
+	size_caption.text = tr("Kartengroesse (frei, z. B. 200x100)")
 	UISkin.apply_label(size_caption, true, 11)
 	box.add_child(size_caption)
 
@@ -331,7 +340,7 @@ func _add_map_settings_controls(box: Container) -> void:
 
 	# --- Kartentyp ---
 	var type_caption := Label.new()
-	type_caption.text = "Kartentyp"
+	type_caption.text = tr("Kartentyp")
 	UISkin.apply_label(type_caption, true, 11)
 	box.add_child(type_caption)
 	var type_btn := OptionButton.new()
@@ -350,7 +359,7 @@ func _add_map_settings_controls(box: Container) -> void:
 	_register_map_control("option", type_btn, "map_type", "flach", MAP_TYPE_OPTIONS)
 
 	# --- Gegnerzahl ---
-	var enemies := _spin_int(box, "Gegner", "map_enemy_count", 1, 0, MapGenerator.MAP_MAX_ENEMIES)
+	var enemies := _spin_int(box, tr("Gegner"), "map_enemy_count", 1, 0, MapGenerator.MAP_MAX_ENEMIES)
 	enemies.value_changed.connect(func(_v: float): _recompose_world_code())
 	_register_map_control("spin", enemies, "map_enemy_count", 1, [], 0, MapGenerator.MAP_MAX_ENEMIES)
 	_refresh_map_controls()
@@ -565,7 +574,7 @@ func _build_load_panel(box: Container) -> void:
 	_load_panel.add_child(inner)
 
 	var title := Label.new()
-	title.text = "Spiel laden"
+	title.text = tr("Spiel laden")
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	UISkin.apply_label(title, false, 20)
 	inner.add_child(title)
@@ -579,7 +588,7 @@ func _build_load_panel(box: Container) -> void:
 	_load_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(_load_list)
 
-	var back := _button(inner, "Zurueck", _show_main_page)
+	var back := _button(inner, tr("Zurueck"), _show_main_page)
 	back.custom_minimum_size = Vector2(160, 34) * UISkin.ui_scale()
 
 
@@ -591,7 +600,7 @@ func _refresh_load_list() -> void:
 	var saves := SaveManager.list_saves()
 	if saves.is_empty():
 		var none := Label.new()
-		none.text = "Keine Spielstände vorhanden."
+		none.text = tr("Keine Spielstände vorhanden.")
 		UISkin.apply_label(none, true, 12)
 		_load_list.add_child(none)
 		return
@@ -607,6 +616,7 @@ func _refresh_load_list() -> void:
 		var pick := _button(row, label, _start_load.bind(String(e.get("path", ""))))
 		pick.custom_minimum_size = Vector2(240, 32) * UISkin.ui_scale()
 		pick.clip_text = true
+		pick.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 		pick.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 
 

@@ -889,23 +889,23 @@ func _damage_defender(b: WorldState.Building) -> void:
 
 
 ## Kompakte Rang-Aufschlüsselung einer Garnison für UI/Tooltip, z. B. "1×Major, 2×Gefreiter".
-func garrison_rank_text(b: WorldState.Building) -> String:
+func garrison_rank_text(b: WorldState.Building, translate := Callable()) -> String:
 	var rn := b.ranks_normalized()
 	var parts: Array[String] = []
 	for r in range(RANK_MAX, -1, -1):
 		if rn[r] > 0:
-			parts.append("%d×%s" % [rn[r], RANK_NAMES[r]])
+			parts.append("%d×%s" % [rn[r], _display_text(RANK_NAMES[r], translate)])
 	return ", ".join(parts)
 
 
 ## Rang-Aufschlüsselung der HQ-Reserve (#52): die Reserve hält BEFÖRDERTE Soldaten
 ## rangerhaltend — ein zurückgekehrter Brigadegeneral bleibt Brigadegeneral.
-func reserve_rank_text() -> String:
+func reserve_rank_text(translate := Callable()) -> String:
 	_reserve_normalize()
 	var parts: Array[String] = []
 	for r in range(RANK_MAX, -1, -1):
 		if soldier_ranks[r] > 0:
-			parts.append("%d×%s" % [soldier_ranks[r], RANK_NAMES[r]])
+			parts.append("%d×%s" % [soldier_ranks[r], _display_text(RANK_NAMES[r], translate)])
 	return ", ".join(parts)
 
 
@@ -3772,15 +3772,15 @@ func _harbor_at_point(p: Vector2i) -> bool:
 ## erneuter Klick bricht ab. Während der Vorbereitung ordert der Hafen selbsttätig das
 ## Baumaterial (Bretter/Steine) und wartet auf ein Schiff; sobald alles da ist, sticht die
 ## Expedition automatisch in See (siehe _tick_harbor_prep). Liefert "" oder einen Hinweis.
-func prepare_expedition(harbor_flag: int, owner := 0) -> String:
+func prepare_expedition(harbor_flag: int, owner := 0, translate := Callable()) -> String:
 	var src := _storage_by_flag(harbor_flag)
 	if src == null:
-		return "Kein Hafen."
+		return _display_text("Kein Hafen.", translate)
 	if src.expedition_prep:
 		src.expedition_prep = false
 		src.incoming.clear()
 		dirty = true
-		return "Expedition abgebrochen."
+		return _display_text("Expedition abgebrochen.", translate)
 	src.raid_prep = false   # nur EINE Vorbereitung gleichzeitig
 	src.expedition_prep = true
 	dirty = true
@@ -3798,7 +3798,7 @@ func is_raid_prep(harbor_flag: int) -> bool:
 
 
 ## Kurzer Status für die UI: was fehlt der vorbereiteten Expedition noch?
-func expedition_status(harbor_flag: int) -> String:
+func expedition_status(harbor_flag: int, translate := Callable()) -> String:
 	var src := _storage_by_flag(harbor_flag)
 	if src == null or not src.expedition_prep:
 		return ""
@@ -3809,9 +3809,9 @@ func expedition_status(harbor_flag: int) -> String:
 		if s.state == SHIP_IDLE and not s.expedition and s.home == harbor_flag:
 			has_ship = true
 			break
-	return "Vorbereitung: %d/%d Bretter, %d/%d Steine, Schiff: %s" % [
+	return _display_text("Vorbereitung: %d/%d Bretter, %d/%d Steine, Schiff: %s", translate) % [
 		mini(br, EXPEDITION_BOARDS), EXPEDITION_BOARDS,
-		mini(st, EXPEDITION_STONES), EXPEDITION_STONES, "ja" if has_ship else "nein"]
+		mini(st, EXPEDITION_STONES), EXPEDITION_STONES, _display_text("ja", translate) if has_ship else _display_text("nein", translate)]
 
 
 ## Pro Takt: vorbereitende Häfen mit Material versorgen und — sobald alles da ist —
@@ -3869,14 +3869,14 @@ func _pull_to_storage(dst_st: Storage, g: int) -> bool:
 ## Schaltet die Seeangriffs-VORBEREITUNG eines Hafens um (#46, RTTR-Seeangriff): ein Schiff
 ## lädt Soldaten aus der Hafen-Garnison und greift den nächsten erreichbaren feindlichen
 ## Hafen an. Erneuter Klick bricht ab. Liefert "" oder einen Hinweis.
-func prepare_raid(harbor_flag: int, owner := 0) -> String:
+func prepare_raid(harbor_flag: int, owner := 0, translate := Callable()) -> String:
 	var src := _storage_by_flag(harbor_flag)
 	if src == null:
-		return "Kein Hafen."
+		return _display_text("Kein Hafen.", translate)
 	if src.raid_prep:
 		src.raid_prep = false
 		dirty = true
-		return "Seeangriff abgebrochen."
+		return _display_text("Seeangriff abgebrochen.", translate)
 	src.expedition_prep = false   # nur EINE Vorbereitung gleichzeitig
 	src.raid_prep = true
 	dirty = true
@@ -3884,7 +3884,7 @@ func prepare_raid(harbor_flag: int, owner := 0) -> String:
 
 
 ## Status der Seeangriffs-Vorbereitung für die UI.
-func raid_status(harbor_flag: int) -> String:
+func raid_status(harbor_flag: int, translate := Callable()) -> String:
 	var src := _storage_by_flag(harbor_flag)
 	if src == null or not src.raid_prep:
 		return ""
@@ -3898,8 +3898,8 @@ func raid_status(harbor_flag: int) -> String:
 			has_ship = true
 			break
 	var has_target := _nearest_enemy_harbor(src) != null
-	return "Seeangriff: Soldaten %d, Schiff: %s, Ziel: %s" % [
-		gar, "ja" if has_ship else "nein", "ja" if has_target else "keins erreichbar"]
+	return _display_text("Seeangriff: Soldaten %d, Schiff: %s, Ziel: %s", translate) % [
+		gar, _display_text("ja", translate) if has_ship else _display_text("nein", translate), _display_text("ja", translate) if has_target else _display_text("keins erreichbar", translate)]
 
 
 ## Nächster über See erreichbarer FEINDLicher Hafen (gleiche Meereskomponente). Oder null.
@@ -4004,23 +4004,23 @@ func _resolve_sea_raid(s: Ship) -> void:
 ## Startet eine Expedition (#46): ein am Hafen liegendes Schiff lädt Baumaterial und segelt
 ## zum nächsten erreichbaren leeren Hafenpunkt derselben See, um dort einen Hafen zu gründen.
 ## Liefert "" bei Erfolg oder einen Fehlertext (für die UI).
-func start_expedition(harbor_flag: int, owner := 0) -> String:
+func start_expedition(harbor_flag: int, owner := 0, translate := Callable()) -> String:
 	var src := _storage_by_flag(harbor_flag)
 	if src == null:
-		return "Kein Hafen."
+		return _display_text("Kein Hafen.", translate)
 	if int(src.stock.get(Goods.BOARDS, 0)) < EXPEDITION_BOARDS \
 			or int(src.stock.get(Goods.STONE, 0)) < EXPEDITION_STONES:
-		return "Zu wenig Material (%d Bretter, %d Steine nötig)." % [EXPEDITION_BOARDS, EXPEDITION_STONES]
+		return _display_text("Zu wenig Material (%d Bretter, %d Steine nötig).", translate) % [EXPEDITION_BOARDS, EXPEDITION_STONES]
 	var ship: Ship = null
 	for s in ships:
 		if s.state == SHIP_IDLE and not s.expedition and s.home == harbor_flag:
 			ship = s
 			break
 	if ship == null:
-		return "Kein Schiff am Hafen."
+		return _display_text("Kein Schiff am Hafen.", translate)
 	var src_dock := _harbor_dock(src)
 	if src_dock.x < 0:
-		return "Kein Andockknoten."
+		return _display_text("Kein Andockknoten.", translate)
 	var src_comp := state.sea_component_at(src_dock.x, src_dock.y)
 	var best_point := Vector2i(-1, -1)
 	var best_path: Array[Vector2i] = []
@@ -4037,7 +4037,7 @@ func start_expedition(harbor_flag: int, owner := 0) -> String:
 			best_path = path
 			best_point = p
 	if best_point.x < 0:
-		return "Kein erreichbarer freier Hafenpunkt."
+		return _display_text("Kein erreichbarer freier Hafenpunkt.", translate)
 	src.stock[Goods.BOARDS] = int(src.stock[Goods.BOARDS]) - EXPEDITION_BOARDS
 	src.stock[Goods.STONE] = int(src.stock[Goods.STONE]) - EXPEDITION_STONES
 	ship.expedition = true
@@ -4358,41 +4358,41 @@ func goods_on_flag(flag_idx: int) -> int:
 
 
 ## Menschenlesbarer Status eines Gebäudes (fürs Info-Panel).
-func building_status(bld: WorldState.Building) -> String:
-	var name := String(BuildingCatalog.get_def(bld.def_id).get("name", "?"))
+func building_status(bld: WorldState.Building, translate := Callable()) -> String:
+	var name := _display_text(String(BuildingCatalog.get_def(bld.def_id).get("name", "?")), translate)
 	if bld.is_hq:
-		var rt := reserve_rank_text()
-		return "%s — Lager. Soldaten: %s" % [name, rt if rt != "" else "keine"]
+		var rt := reserve_rank_text(translate)
+		return _display_text("%s — Lager. Soldaten: %s", translate) % [name, rt if rt != "" else _display_text("keine", translate)]
 	var bs: BState = bstates.get(state.map.idx(bld.pos.x, bld.pos.y))
 	if bs == null:
 		return name
 	var s := name
 	if bs.planing:
-		return "%s — %s" % [s, "Planierer ebnet ein ..." if bs.staffed else "Planierer kommt vom HQ ..."]
+		return _display_text("%s — %s", translate) % [s, _display_text("Planierer ebnet ein ...", translate) if bs.staffed else _display_text("Planierer kommt vom HQ ...", translate)]
 	if bs.is_construction:
 		var pct := int(100.0 * bs.construct_progress / float(BUILD_TIME))
 		var mats := ""
 		for g in bs.def.get("cost", {}):
-			mats += "  %s %d/%d" % [Goods.name_of(g), bs.delivered.get(g, 0), int(bs.def.cost[g])]
-		return "%s — Baustelle %d%%%s" % [s, pct, mats]
+			mats += _display_text("  %s %d/%d", translate) % [_display_text(Goods.name_of(g), translate), bs.delivered.get(g, 0), int(bs.def.cost[g])]
+		return _display_text("%s — Baustelle %d%%%s", translate) % [s, pct, mats]
 	# Aktiv
 	if not bs.staffed:
-		return "%s — Arbeiter kommt vom HQ ..." % s
+		return _display_text("%s — Arbeiter kommt vom HQ ...", translate) % s
 	if bs.stopped:
-		return "%s — GESTOPPT (Taste P)" % s
-	s += "  [%s]" % ("arbeitet" if bs.producing else "wartet")
+		return _display_text("%s — GESTOPPT (Taste P)", translate) % s
+	s += _display_text("  [%s]", translate) % (_display_text("arbeitet", translate) if bs.producing else _display_text("wartet", translate))
 	var inputs: Dictionary = bs.def.get("inputs", {})
 	for g in inputs:
-		s += "  %s %d/%d" % [Goods.name_of(g), bs.delivered.get(g, 0), int(inputs[g]) * 2]
+		s += _display_text("  %s %d/%d", translate) % [_display_text(Goods.name_of(g), translate), bs.delivered.get(g, 0), int(inputs[g]) * 2]
 	if not _food_group(bs).is_empty():
-		s += "  Nahrung %d/%d" % [mini(_food_available(bs), FOOD_BUFFER), FOOD_BUFFER]
+		s += _display_text("  Nahrung %d/%d", translate) % [mini(_food_available(bs), FOOD_BUFFER), FOOD_BUFFER]
 	if _is_producer(bs):
-		s += "  → Ausgang %d" % _out_total(bs)
+		s += _display_text("  → Ausgang %d", translate) % _out_total(bs)
 	if int(bs.def.get("influence", 0)) > 0:
-		s += "  Garnison %d/%d" % [bld.garrison, bld.capacity]
-		var rtext := garrison_rank_text(bld)
+		s += _display_text("  Garnison %d/%d", translate) % [bld.garrison, bld.capacity]
+		var rtext := garrison_rank_text(bld, translate)
 		if rtext != "":
-			s += "  [%s]" % rtext
+			s += _display_text("  [%s]", translate) % rtext
 	return s
 
 
@@ -4404,9 +4404,9 @@ func building_status(bld: WorldState.Building) -> String:
 ##   construction: bool       — Baustelle?
 ##   inputs: Array[Dictionary]— je {good, have, want}; bei Baustellen die Baustoffe
 ##   output: Dictionary       — {good, stock, cap} oder {} ohne Ausgang
-func building_info(bld: WorldState.Building) -> Dictionary:
+func building_info(bld: WorldState.Building, translate := Callable()) -> Dictionary:
 	var info := {
-		status = building_status(bld), warning = "", productivity = -1,
+		status = building_status(bld, translate), warning = "", productivity = -1,
 		construction = false, inputs = [], output = {},
 	}
 	var bs: BState = bstates.get(state.map.idx(bld.pos.x, bld.pos.y))
@@ -4415,16 +4415,16 @@ func building_info(bld: WorldState.Building) -> Dictionary:
 	if bs.is_construction:
 		info.construction = true
 		if bs.planing:
-			info.status = "Planieren"
-			info.warning = "Planierer ebnet ein ..." if bs.staffed else "Planierer kommt vom HQ ..."
+			info.status = _display_text("Planieren", translate)
+			info.warning = _display_text("Planierer ebnet ein ...", translate) if bs.staffed else _display_text("Planierer kommt vom HQ ...", translate)
 			return info
-		info.status = "Baustelle %d%%" % int(100.0 * bs.construct_progress / float(BUILD_TIME))
+		info.status = _display_text("Baustelle %d%%", translate) % int(100.0 * bs.construct_progress / float(BUILD_TIME))
 		var cost: Dictionary = bs.def.get("cost", {})
 		for g in cost:
 			info.inputs.append({good = g,
 				have = mini(bs.delivered.get(g, 0), int(cost[g])), want = int(cost[g])})
 		if not bs.staffed:
-			info.warning = "Bauarbeiter kommt vom HQ ..."
+			info.warning = _display_text("Bauarbeiter kommt vom HQ ...", translate)
 		return info
 	var inputs: Dictionary = bs.def.get("inputs", {})
 	for g in inputs:
@@ -4465,23 +4465,23 @@ func building_info(bld: WorldState.Building) -> Dictionary:
 	if int(bs.def.get("influence", 0)) > 0:
 		info.status = ""
 	elif is_producer and bs.staffed:
-		info.status = "Status: %s" % ("arbeitet" if bs.producing else "wartet")
+		info.status = _display_text("Status: %s", translate) % (_display_text("arbeitet", translate) if bs.producing else _display_text("wartet", translate))
 	if not bs.staffed:
-		info.warning = "Arbeiter kommt vom HQ ..."
+		info.warning = _display_text("Arbeiter kommt vom HQ ...", translate)
 	elif bs.stopped:
-		info.warning = "Produktion gestoppt (Taste P)"
+		info.warning = _display_text("Produktion gestoppt (Taste P)", translate)
 	elif is_producer and bs.wphase == WK_IDLE:
 		match bs.idle_reason:
-			IDLE_OUT_FULL: info.warning = "Ausgang voll — Abtransport stockt"
-			IDLE_NO_INPUTS: info.warning = "Wartet auf Waren"
+			IDLE_OUT_FULL: info.warning = _display_text("Ausgang voll — Abtransport stockt", translate)
+			IDLE_NO_INPUTS: info.warning = _display_text("Wartet auf Waren", translate)
 			IDLE_NO_RESOURCE:
 				if String(bs.def.get("resource", "")) == "water":
-					info.warning = "Keine Fische in Reichweite"
+					info.warning = _display_text("Keine Fische in Reichweite", translate)
 				elif bool(bs.def.get("needs_water", false)):
-					info.warning = "Kein Wasser in Reichweite"
+					info.warning = _display_text("Kein Wasser in Reichweite", translate)
 				else:
-					info.warning = "Kein Rohstoff in Reichweite"
-			IDLE_NO_OUTPUT: info.warning = "Kein Werkzeug ausgewählt (alle Prioritäten 0)"
+					info.warning = _display_text("Kein Rohstoff in Reichweite", translate)
+			IDLE_NO_OUTPUT: info.warning = _display_text("Kein Werkzeug ausgewählt (alle Prioritäten 0)", translate)
 	return info
 
 
@@ -4622,3 +4622,8 @@ func build_figure_facing(bs: BState) -> Vector2:
 		var b := state.map.node_world(bs.bld.pos.x, bs.bld.pos.y)
 		return b - to
 	return Vector2(sin(float(bs.construct_progress) * 0.4), 0.15)
+
+
+## Optionale Textdarstellung; ohne Callback bleiben Core-Ausgaben unverändert.
+func _display_text(value: String, translate: Callable) -> String:
+	return str(translate.call(value)) if translate.is_valid() else value

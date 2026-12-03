@@ -78,7 +78,7 @@ func _ready() -> void:
 
 	# Titel
 	var title := Label.new()
-	title.text = "Design-Editor — Größe & Eingang"
+	title.text = tr("Design-Editor — Größe & Eingang")
 	title.position = Vector2(12, 8)
 	title.add_theme_font_size_override("font_size", 15)
 	add_child(title)
@@ -114,28 +114,28 @@ func _ready() -> void:
 	panel.add_child(_bld_group)
 
 	# Eine Größe: das Sprite wird quadratisch & seitenverhältniserhaltend skaliert.
-	_w = _spin(_bld_group, "Größe (skaliert ganzes Objekt)", 6, 160, 1)
-	_ox = _spin(_bld_group, "Bild-Versatz X (zur Flagge)", -60, 60, 1)
-	_oy = _spin(_bld_group, "Bild-Versatz Y", -60, 60, 1)
-	_ex = _spin(_bld_group, "Eingang X (Tür)", -60, 60, 1)
-	_ey = _spin(_bld_group, "Eingang Y (Tür)", -80, 40, 1)
-	_tscale = _spin(_bld_group, "Textur-Skalierung ×10", 5, 60, 1)  # /10, global
-	_usize = _spin(_bld_group, "Einheiten-Höhe (global)", 6, 64, 1)
+	_w = _spin(_bld_group, tr("Größe (skaliert ganzes Objekt)"), 6, 160, 1)
+	_ox = _spin(_bld_group, tr("Bild-Versatz X (zur Flagge)"), -60, 60, 1)
+	_oy = _spin(_bld_group, tr("Bild-Versatz Y"), -60, 60, 1)
+	_ex = _spin(_bld_group, tr("Eingang X (Tür)"), -60, 60, 1)
+	_ey = _spin(_bld_group, tr("Eingang Y (Tür)"), -80, 40, 1)
+	_tscale = _spin(_bld_group, tr("Textur-Skalierung ×10"), 5, 60, 1)  # /10, global
+	_usize = _spin(_bld_group, tr("Einheiten-Höhe (global)"), 6, 64, 1)
 
 	var clabel := Label.new()
-	clabel.text = "Vergleichsobjekt"
+	clabel.text = tr("Vergleichsobjekt")
 	clabel.add_theme_font_size_override("font_size", 11)
 	_bld_group.add_child(clabel)
 	_compare = OptionButton.new()
 	_compare.custom_minimum_size = Vector2(206, 26)
-	_compare.add_item("— keins —")
+	_compare.add_item(tr("— keins —"))
 	for id in ids:
-		_compare.add_item(String(BuildingCatalog.get_def(id).get("name", id)))
+		_compare.add_item(tr(String(BuildingCatalog.get_def(id).get("name", id))))
 	_compare.item_selected.connect(_on_compare)
 	_bld_group.add_child(_compare)
 
 	var hint := Label.new()
-	hint.text = "Bild-Versatz verschiebt das Sprite.\nEingang = Weg-Ende an der Tür.\nGröße skaliert das ganze Objekt."
+	hint.text = tr("Bild-Versatz verschiebt das Sprite.\nEingang = Weg-Ende an der Tür.\nGröße skaliert das ganze Objekt.")
 	hint.add_theme_font_size_override("font_size", 10)
 	_bld_group.add_child(hint)
 
@@ -145,13 +145,13 @@ func _ready() -> void:
 	panel.add_child(_bspot_group)
 
 	var bspot_title := Label.new()
-	bspot_title.text = "Bauplatz-Icon Offset (Leertaste)"
+	bspot_title.text = tr("Bauplatz-Icon Offset (Leertaste)")
 	bspot_title.add_theme_font_size_override("font_size", 12)
 	_bspot_group.add_child(bspot_title)
-	_bspot_ox = _spin_bspot(_bspot_group, "Offset X", -60, 60, 1)
-	_bspot_oy = _spin_bspot(_bspot_group, "Offset Y", -60, 60, 1)
+	_bspot_ox = _spin_bspot(_bspot_group, tr("Offset X"), -60, 60, 1)
+	_bspot_oy = _spin_bspot(_bspot_group, tr("Offset Y"), -60, 60, 1)
 	var bspot_hint := Label.new()
-	bspot_hint.text = "Verschiebt das Icon vom Knotenmittelpunkt."
+	bspot_hint.text = tr("Verschiebt das Icon vom Knotenmittelpunkt.")
 	bspot_hint.add_theme_font_size_override("font_size", 10)
 	_bspot_group.add_child(bspot_hint)
 
@@ -160,13 +160,13 @@ func _ready() -> void:
 	_obj_group.add_theme_constant_override("separation", 4)
 	panel.add_child(_obj_group)
 	var obj_title := Label.new()
-	obj_title.text = "Objekt-Größe (Breite × Höhe)"
+	obj_title.text = tr("Objekt-Größe (Breite × Höhe)")
 	obj_title.add_theme_font_size_override("font_size", 12)
 	_obj_group.add_child(obj_title)
-	_obj_w = _spin_obj(_obj_group, "Breite (px)", 6, 160, 1)
-	_obj_h = _spin_obj(_obj_group, "Höhe (px)", 4, 160, 1)
+	_obj_w = _spin_obj(_obj_group, tr("Breite (px)"), 6, 160, 1)
+	_obj_h = _spin_obj(_obj_group, tr("Höhe (px)"), 4, 160, 1)
 	var obj_hint := Label.new()
-	obj_hint.text = "Skaliert das Objekt-Sprite (z. B. Felder).\nZur Orientierung: eine Kachel ist 64×32."
+	obj_hint.text = tr("Skaliert das Objekt-Sprite (z. B. Felder).\nZur Orientierung: eine Kachel ist 64×32.")
 	obj_hint.add_theme_font_size_override("font_size", 10)
 	_obj_group.add_child(obj_hint)
 
@@ -174,13 +174,13 @@ func _ready() -> void:
 	var sep := HSeparator.new()
 	panel.add_child(sep)
 	var save := Button.new()
-	save.text = "Speichern"
+	save.text = tr("Speichern")
 	save.custom_minimum_size = Vector2(206, 28)
 	save.pressed.connect(_save_cfg)
 	panel.add_child(save)
 
 	var back := Button.new()
-	back.text = "Zurück zum Menü"
+	back.text = tr("Zurück zum Menü")
 	back.custom_minimum_size = Vector2(206, 28)
 	back.pressed.connect(func(): get_tree().change_scene_to_file("res://game/menu.tscn"))
 	panel.add_child(back)
@@ -198,15 +198,15 @@ func _ready() -> void:
 ## Füllt _entries und die ItemList mit zwei Kategorien (Überschriften nicht wählbar).
 func _build_entries(list: ItemList) -> void:
 	_entries.clear()
-	_add_header(list, "— Gebäude —")
+	_add_header(list, tr("— Gebäude —"))
 	for id in ids:
 		_entries.append({ kind = "building", key = id })
-		list.add_item(String(BuildingCatalog.get_def(id).get("name", id)))
-	_add_header(list, "— Bauplatz-Symbole —")
+		list.add_item(tr(String(BuildingCatalog.get_def(id).get("name", id))))
+	_add_header(list, tr("— Bauplatz-Symbole —"))
 	for k in BSPOT_KEYS:
 		_entries.append({ kind = "bspot", key = k })
 		list.add_item(String(BSPOT_NAMES.get(k, k)))
-	_add_header(list, "— Karten-Objekte —")
+	_add_header(list, tr("— Karten-Objekte —"))
 	for k in OBJ_KEYS:
 		_entries.append({ kind = "object", key = k })
 		list.add_item(String(OBJ_NAMES.get(k, k)))
@@ -306,7 +306,7 @@ func _on_value_changed(_v: float) -> void:
 	GameTheme._cfg = cfg          # Vorschau liest live aus GameTheme
 	GameTheme._cfg_loaded = true
 	_preview.queue_redraw()
-	_status.text = "ungespeichert *"
+	_status.text = tr("ungespeichert *")
 
 
 func _spin_bspot(box: VBoxContainer, label: String, lo: float, hi: float, step: float) -> SpinBox:
@@ -346,7 +346,7 @@ func _on_bspot_changed(_v: float) -> void:
 	GameTheme._cfg = cfg
 	GameTheme._cfg_loaded = true
 	_preview.queue_redraw()
-	_status.text = "ungespeichert *"
+	_status.text = tr("ungespeichert *")
 
 
 func _spin_obj(box: VBoxContainer, label: String, lo: float, hi: float, step: float) -> SpinBox:
@@ -386,7 +386,7 @@ func _on_obj_changed(_v: float) -> void:
 	GameTheme._cfg = cfg
 	GameTheme._cfg_loaded = true
 	_preview.queue_redraw()
-	_status.text = "ungespeichert *"
+	_status.text = tr("ungespeichert *")
 
 
 func _load_cfg() -> Dictionary:
@@ -402,6 +402,6 @@ func _save_cfg() -> void:
 	if f != null:
 		f.store_string(JSON.stringify(cfg, "  "))
 		f.close()
-		_status.text = "gespeichert ✓"
+		_status.text = tr("gespeichert ✓")
 	else:
-		_status.text = "Speichern fehlgeschlagen"
+		_status.text = tr("Speichern fehlgeschlagen")

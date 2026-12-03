@@ -799,7 +799,7 @@ func _draw_hover_build_marker(p: Vector2, bq: int, road_flag := false, harbor :=
 			WorldState.BQ_FLAG:
 				draw_line(icon_p + Vector2(0, -24), icon_p + Vector2(0, -10), col, 1.5, true)
 				draw_rect(Rect2(icon_p.x, icon_p.y - 24, 9, 6), col)
-	var text := "Hafen" if harbor else ("Weg-F" if road_flag else _bq_short(bq))
+	var text := tr("Hafen") if harbor else (tr("Weg-F") if road_flag else _bq_short(bq))
 	var badge := Rect2(icon_p.x + 11, icon_p.y - 31, maxf(30.0, float(text.length()) * 6.2), 14)
 	draw_rect(badge, Color(0.05, 0.04, 0.03, 0.72))
 	draw_rect(badge, col, false, 1.0)
@@ -822,11 +822,11 @@ func _bq_key(bq: int, road_flag := false) -> String:
 
 func _bq_short(bq: int) -> String:
 	match bq:
-		WorldState.BQ_CASTLE: return "Burg"
-		WorldState.BQ_HOUSE: return "Haus"
-		WorldState.BQ_HUT: return "Hütte"
-		WorldState.BQ_MINE: return "Mine"
-		WorldState.BQ_FLAG: return "Flagge"
+		WorldState.BQ_CASTLE: return tr("Burg")
+		WorldState.BQ_HOUSE: return tr("Haus")
+		WorldState.BQ_HUT: return tr("Hütte")
+		WorldState.BQ_MINE: return tr("Mine")
+		WorldState.BQ_FLAG: return tr("Flagge")
 	return "-"
 
 

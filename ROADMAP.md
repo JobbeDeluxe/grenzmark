@@ -178,11 +178,14 @@ Das Skelett, auf dem alles aufbaut.
 ### Stufe 5 — Spielfluss & Inhalt
 - [x] Projekteinstieg auf Deutsch und Englisch: README.md (Englisch als Standard) / README.de.md,
       gegenseitige Sprachlinks und Mitmach-Anleitung (#76, 2026-12-01).
-- [ ] Spielerhandbuch DE/EN für Einsteiger: Spielmechanik, Menüwege, Steuerung,
+- [x] Spielerhandbuch DE/EN für Einsteiger: Spielmechanik, Menüwege, Steuerung,
       erste Schritte und häufige Probleme; ohne Siedler-II-Vorkenntnisse (#77).
       Laufende Aktualisierung bei neuen Abläufen ist in AGENTS.md verpflichtend.
-- [ ] Für v0.0.2 mindestens Deutsch/Englisch im Spiel umschaltbar, Sprachwahl
+- [x] Für v0.0.2 mindestens Deutsch/Englisch im Spiel umschaltbar, Sprachwahl
       gespeichert, vollständige UI-Übersetzung über zentrale Kataloge (#76).
+      Umgesetzt im Entwicklungsstand 0.0.2-dev (2026-12-03); kein Release erstellt.
+- [x] Speicherabfrage beim Verlassen/Hauptmenü: Speichern, Verwerfen, Abbrechen;
+      Speicherfehler verhindert das Verlassen, unveränderte Stände ohne Rückfrage (#71).
 - [x] Erster versionierter Alpha-Stand v0.0.1 mit Windows-x64-Export,
       Versionsanzeige im Menü, Changelog und reproduzierbarem Buildskript (2026-12-01).
 - [x] Speichern/Laden (Struktur + HQ-Lager) — F2/F3

@@ -31,8 +31,8 @@ func _draw() -> void:
 	if compare_id != "" and not BuildingCatalog.get_def(compare_id).is_empty():
 		var cpos := Vector2(size.x * 0.75, origin.y)
 		_paint_building(compare_id, cpos)
-		var lbl := String(BuildingCatalog.get_def(compare_id).get("name", compare_id))
-		draw_string(ThemeDB.fallback_font, cpos + Vector2(-30, 16), "Vergleich: " + lbl,
+		var lbl := tr(String(BuildingCatalog.get_def(compare_id).get("name", compare_id)))
+		draw_string(ThemeDB.fallback_font, cpos + Vector2(-30, 16), tr("Vergleich: ") + lbl,
 			HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(0.8, 0.8, 0.8))
 
 	# Flagge: SE-Nachbar eines Knotens (für gerade Zeile = (0,0)->(0,1)).
@@ -100,7 +100,7 @@ func _draw_bspot_preview(origin: Vector2) -> void:
 		draw_line(origin, icon_c, Color(1, 0.7, 0.3, 0.6), 1.2)
 
 	draw_string(ThemeDB.fallback_font, origin + Vector2(-60, 46) * PZ,
-		"Knoten · Offset (%.0f, %.0f)" % [off.x / PZ, off.y / PZ],
+		tr("Knoten · Offset (%.0f, %.0f)") % [off.x / PZ, off.y / PZ],
 		HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.8, 0.8, 0.8))
 
 
@@ -130,5 +130,5 @@ func _draw_object_preview(origin: Vector2) -> void:
 
 	var base := GameTheme.object_draw_size(obj_key)
 	draw_string(ThemeDB.fallback_font, origin + Vector2(-hw, hh + 22.0),
-		"%s · %.0f × %.0f px (Kachel 64×32)" % [obj_key, base.x, base.y],
+		tr("%s · %.0f × %.0f px (Kachel 64×32)") % [obj_key, base.x, base.y],
 		HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.85, 0.85, 0.85))
