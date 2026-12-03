@@ -3,6 +3,11 @@ GRENZMARK — BEKANNTE FEHLER (KNOWN BUGS)
 Format: [Datum] (Status) Titel — Beschreibung / Verdacht / mögliche Lösung
 Status: OFFEN | IN ARBEIT | BEHOBEN
 
+[2026-12-03] (BEHOBEN IM ENTWICKLUNGSSTAND) Verlassen ohne Speicherabfrage (#71)
+  Hauptmenü/Fensterschließen fragt bei Änderungen nach Speichern/Verwerfen/Abbrechen.
+  Der Dialog pausiert; Fehler beim Schreiben hält die Partie offen. Unveränderte
+  gespeicherte Stände verlassen direkt. Kein neuer Release veröffentlicht.
+
 [2026-12-01] (BEHOBEN IM QUELLSTAND, NICHT IN v0.0.1) Ranggrafiken fehlten im Release
 ------------------------------------------------------------------------
   Die fünf UI-Abzeichen assets/ui/ranks/rank_0.png bis rank_4.png und die

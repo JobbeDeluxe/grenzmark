@@ -78,10 +78,10 @@ Godot-Darstellung.
 Details und offene Punkte stehen in [ROADMAP.md](ROADMAP.md). Bekannte Fehler
 stehen in [KNOWN_BUGS.txt](KNOWN_BUGS.txt).
 
-**Sprache:** Das Spiel ist derzeit deutsch. Für die nächste Alpha-Version
-**v0.0.2** sind Deutsch und Englisch mit umschaltbarer, gespeicherter Sprachwahl
-geplant ([Issue #76](https://github.com/JobbeDeluxe/grenzmark/issues/76)).
-Diese README ist bereits in beiden Sprachen verfügbar.
+**Sprache:** Der Entwicklungsstand **0.0.2-dev** unterstützt Deutsch und Englisch,
+umschaltbar in den Einstellungen und nach Neustart gespeichert. Der veröffentlichte
+Download v0.0.1 bleibt deutsch. Das [Spielerhandbuch](docs/manual/README.de.md)
+erklärt die aktuelle Steuerung, Menüs und Spielmechanik.
 
 ## Noch offen
 
@@ -192,9 +192,9 @@ KI-erstellte Pull Requests. Vor Änderungen bitte lesen:
 
 Projektunterlagen (größtenteils deutsch):
 
-Ein ausführliches **Spielerhandbuch auf Deutsch und Englisch** ist in
-[Issue #77](https://github.com/JobbeDeluxe/grenzmark/issues/77) geplant:
-Spielmechanik, Menüs und Schritt-für-Schritt-Anleitungen ohne Vorkenntnisse.
+Das Spielerhandbuch auf [Deutsch](docs/manual/README.de.md) und
+[Englisch](docs/manual/README.md) erklärt Spielmechanik, Menüs und
+Schritt-für-Schritt-Anleitungen ohne Vorkenntnisse.
 Neue Steuerungen und Abläufe müssen künftig mitdokumentiert werden.
 
 - [AGENTS.md](AGENTS.md) - Arbeitsregeln für KI-Agenten.

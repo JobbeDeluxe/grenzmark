@@ -31,6 +31,8 @@ function Invoke-GodotStep([string]$LogName, [string[]]$EngineArgs) {
 Invoke-GodotStep 'import.log' @('--headless', '--path', $repoRoot, '--editor', '--import')
 Invoke-GodotStep 'tests.log' @('--headless', '--path', $repoRoot, '--script', 'res://tests/test_core.gd')
 Get-Content -LiteralPath (Join-Path $buildRoot 'tests.log') -Tail 1
+Invoke-GodotStep 'localization.log' @('--headless', '--path', $repoRoot, '--script', 'res://tests/test_localization.gd')
+Invoke-GodotStep 'ui-tests.log' @('--headless', '--path', $repoRoot, '--script', 'res://tests/test_ui_languages.gd')
 Invoke-GodotStep 'licenses.log' @('--headless', '--path', $repoRoot, '--script', 'res://scripts/export_licenses.gd', '--', (Join-Path $packageDir 'GODOT-LICENSES.txt'))
 Invoke-GodotStep 'export.log' @('--headless', '--path', $repoRoot, '--export-release', 'Windows Desktop', (Join-Path $packageDir 'Grenzmark.exe'))
 

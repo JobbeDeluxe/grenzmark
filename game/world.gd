@@ -115,12 +115,18 @@ static var boot_load := false
 static var boot_load_path := ""
 
 var _last_save_name := ""
+var _saved_signature := ""
+var _leave_dialog: ConfirmationDialog
+var _leave_target := ""
+var _paused_before_leave := false
 var _saveload_panel: PanelContainer
 var _saveload_body: VBoxContainer
 var _saveload_name_edit: LineEdit
 
 
 func _ready() -> void:
+	add_to_group("localized_views")
+	get_tree().auto_accept_quit = false
 	if boot_load:
 		boot_load = false
 		_new_game()   # Grundgerüst, dann laden
@@ -130,6 +136,18 @@ func _ready() -> void:
 			_load_from(path)
 	else:
 		_new_game()
+
+
+func refresh_language() -> void:
+	_show_category(ui_category)
+	_update_settings_text()
+	_update_buildings_panel()
+	_update_stats_panel()
+	_update_economy_panel()
+	_update_selection_panel()
+	_update_building_windows()
+	if unit_renderer != null:
+		unit_renderer.queue_redraw()
 
 
 ## Liest den Welt-Code (Issue #27) aus den Optionen und leitet Groesse, Gegnerzahl,
@@ -563,7 +581,7 @@ func _cycle_ai() -> void:
 	economy.ai_by_owner.clear()
 	for owner in range(1, map_enemy_count + 1):
 		economy.ai_by_owner[owner] = AIRegistry.create(ai_list[ai_choice])
-	_flash("Gegner-KI: " + String(ai_list[ai_choice].name))
+	_flash(tr("Gegner-KI: ") + String(ai_list[ai_choice].name))
 	_update_labels()
 
 
@@ -745,10 +763,10 @@ func _check_game_over() -> void:
 			if b.owner == 0: player_hq = true
 			else: enemy_hq = true
 	if not player_hq:
-		_status_label.text = "NIEDERLAGE"
+		_status_label.text = tr("NIEDERLAGE")
 		paused = true
 	elif map_enemy_count > 0 and not enemy_hq:
-		_status_label.text = "SIEG!"
+		_status_label.text = tr("SIEG!")
 		paused = true
 
 
@@ -847,15 +865,15 @@ func _build_ui() -> void:
 	var main_buttons := HBoxContainer.new()
 	main_buttons.add_theme_constant_override("separation", 4)
 	bar.add_child(main_buttons)
-	_tbutton(main_buttons, "Bauen", _toggle_build_panel)
-	_tbutton(main_buttons, "Verwaltung", _toggle_mainsel)
-	_tbutton(main_buttons, "System", _toggle_settings)
+	_tbutton(main_buttons, tr("Bauen"), _toggle_build_panel)
+	_tbutton(main_buttons, tr("Verwaltung"), _toggle_mainsel)
+	_tbutton(main_buttons, tr("System"), _toggle_settings)
 
 	_build_panel = _floating_panel(Vector2(0, 1), Vector2(edge, -bottom_h - build_h - edge * 2.0),
 		Vector2(edge + build_w, -bottom_h - edge * 2.0))
 	_build_panel.visible = false
 	_build_panel.resized.connect(_refresh_build_panel_layout)
-	var build_box := _add_window_chrome(_build_panel, "Bauen", _toggle_build_panel)
+	var build_box := _add_window_chrome(_build_panel, tr("Bauen"), _toggle_build_panel)
 	_build_caption = Label.new()
 	UISkin.apply_label(_build_caption, true, 12)
 	build_box.add_child(_build_caption)
@@ -863,13 +881,13 @@ func _build_ui() -> void:
 	_build_action_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	_build_action_row.add_theme_constant_override("separation", 5)
 	build_box.add_child(_build_action_row)
-	_build_icon_button(_build_action_row, "", _set_mode.bind(MODE_FLAG), "Flagge setzen",
+	_build_icon_button(_build_action_row, "", _set_mode.bind(MODE_FLAG), tr("Flagge setzen"),
 		GameTheme.build_spot_texture("flag"), Vector2(42, 34))
-	_build_icon_button(_build_action_row, "", _set_mode.bind(MODE_ROAD), "Straße bauen",
+	_build_icon_button(_build_action_row, "", _set_mode.bind(MODE_ROAD), tr("Straße bauen"),
 		GameTheme.build_spot_texture("road_flag"), Vector2(42, 34))
-	_build_icon_button(_build_action_row, "X", _set_mode.bind(MODE_DELETE), "Abriss",
+	_build_icon_button(_build_action_row, "X", _set_mode.bind(MODE_DELETE), tr("Abriss"),
 		null, Vector2(42, 34))
-	_build_icon_button(_build_action_row, "?", _toggle_build_spots, "Bauhilfe ein/aus",
+	_build_icon_button(_build_action_row, "?", _toggle_build_spots, tr("Bauhilfe ein/aus"),
 		null, Vector2(42, 34))
 	_build_group_row = HBoxContainer.new()
 	_build_group_row.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -898,33 +916,33 @@ func _build_ui() -> void:
 	_economy_panel = _floating_panel(Vector2(0, 1), Vector2(edge + 304, -bottom_h - 300 - edge * 2.0),
 		Vector2(edge + 632, -bottom_h - edge * 2.0))
 	_economy_panel.visible = false
-	var economy_box := _add_window_chrome(_economy_panel, "Inventur (HQ-Lager)", _toggle_economy_panel)
+	var economy_box := _add_window_chrome(_economy_panel, tr("Inventur (HQ-Lager)"), _toggle_economy_panel)
 	_build_inventory_content(economy_box)
 
 	# Hauptauswahl (S2-artig): öffnet die Verwaltungsfenster.
 	_mainsel_panel = _floating_panel(Vector2(0, 1), Vector2(edge, -bottom_h - 250 - edge * 2.0),
 		Vector2(edge + 200, -bottom_h - edge * 2.0))
 	_mainsel_panel.visible = false
-	var mainsel_box := _add_window_chrome(_mainsel_panel, "Verwaltung", _toggle_mainsel)
-	_tbutton(mainsel_box, "Inventur", _open_inventory)
-	_tbutton(mainsel_box, "Gebaeude", _open_buildings)
-	_tbutton(mainsel_box, "Statistik", _open_stats)
-	_tbutton(mainsel_box, "Werkzeuge", _toggle_tools_settings)
-	_tbutton(mainsel_box, "Militaer", _toggle_military_settings)
-	var dist_btn := _tbutton(mainsel_box, "Verteilung", _toggle_distribution_settings)
-	dist_btn.tooltip_text = "Warenverteilung: welcher Abnehmer eine knappe Ware bevorzugt bekommt (#43)."
-	var trans_btn := _tbutton(mainsel_box, "Transport", _toggle_transport_settings)
-	trans_btn.tooltip_text = "Transport-Priorität: welche Ware bei Stau zuerst befördert wird (#43)."
-	for stub in ["Produktivitaet"]:
+	var mainsel_box := _add_window_chrome(_mainsel_panel, tr("Verwaltung"), _toggle_mainsel)
+	_tbutton(mainsel_box, tr("Inventur"), _open_inventory)
+	_tbutton(mainsel_box, tr("Gebaeude"), _open_buildings)
+	_tbutton(mainsel_box, tr("Statistik"), _open_stats)
+	_tbutton(mainsel_box, tr("Werkzeuge"), _toggle_tools_settings)
+	_tbutton(mainsel_box, tr("Militaer"), _toggle_military_settings)
+	var dist_btn := _tbutton(mainsel_box, tr("Verteilung"), _toggle_distribution_settings)
+	dist_btn.tooltip_text = tr("Warenverteilung: welcher Abnehmer eine knappe Ware bevorzugt bekommt (#43).")
+	var trans_btn := _tbutton(mainsel_box, tr("Transport"), _toggle_transport_settings)
+	trans_btn.tooltip_text = tr("Transport-Priorität: welche Ware bei Stau zuerst befördert wird (#43).")
+	for stub in [tr("Produktivitaet")]:
 		var sb := _tbutton(mainsel_box, stub, _noop)
 		sb.disabled = true
-		sb.tooltip_text = "Noch nicht implementiert"
+		sb.tooltip_text = tr("Noch nicht implementiert")
 
 	# Gebäude-Übersicht (Anzahl je Typ).
 	_buildings_panel = _floating_panel(Vector2(0, 1), Vector2(edge + 224, -bottom_h - 300 - edge * 2.0),
 		Vector2(edge + 524, -bottom_h - edge * 2.0))
 	_buildings_panel.visible = false
-	var buildings_box := _add_window_chrome(_buildings_panel, "Gebaeude", _open_buildings)
+	var buildings_box := _add_window_chrome(_buildings_panel, tr("Gebaeude"), _open_buildings)
 	_buildings_label = Label.new()
 	_buildings_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	UISkin.apply_label(_buildings_label, true, 11)
@@ -935,7 +953,7 @@ func _build_ui() -> void:
 	_stats_panel = _floating_panel(Vector2(0, 1), Vector2(edge + 224, -bottom_h - 220 - edge * 2.0),
 		Vector2(edge + 484, -bottom_h - edge * 2.0))
 	_stats_panel.visible = false
-	var stats_box := _add_window_chrome(_stats_panel, "Statistik", _open_stats)
+	var stats_box := _add_window_chrome(_stats_panel, tr("Statistik"), _open_stats)
 	_stats_label = Label.new()
 	_stats_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	UISkin.apply_label(_stats_label, true, 11)
@@ -944,40 +962,47 @@ func _build_ui() -> void:
 
 	_settings_panel = _floating_panel(Vector2(0.5, 0.5), Vector2(-260, -180), Vector2(260, 180))
 	_settings_panel.visible = false
-	var settings_box := _add_window_chrome(_settings_panel, "Einstellungen & Design", _toggle_settings)
+	var settings_box := _add_window_chrome(_settings_panel, tr("Einstellungen & Design"), _toggle_settings)
+	get_node("/root/Localization").add_selector(settings_box)
 	_settings_body = Label.new()
 	_settings_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	UISkin.apply_label(_settings_body, true, 12)
 	_settings_body.mouse_filter = Control.MOUSE_FILTER_PASS
-	settings_box.add_child(_settings_body)
+	var settings_scroll := ScrollContainer.new()
+	settings_scroll.custom_minimum_size = Vector2(0, 250)
+	settings_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_settings_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	settings_box.add_child(settings_scroll)
+	settings_scroll.add_child(_settings_body)
 	var settings_actions := HBoxContainer.new()
 	settings_actions.add_theme_constant_override("separation", 4)
 	settings_box.add_child(settings_actions)
-	_tbutton(settings_actions, "Bauplaetze", _toggle_build_spots)
-	_tbutton(settings_actions, "Nebel", _toggle_fog)
-	_tbutton(settings_actions, "KI", _toggle_ai)
-	_tbutton(settings_actions, "Warenleiste", _toggle_resource_bar)
-	_tbutton(settings_actions, "Pause", _toggle_pause)
+	_tbutton(settings_actions, tr("Bauplaetze"), _toggle_build_spots)
+	_tbutton(settings_actions, tr("Nebel"), _toggle_fog)
+	_tbutton(settings_actions, tr("KI"), _toggle_ai)
+	_tbutton(settings_actions, tr("Warenleiste"), _toggle_resource_bar)
+	_tbutton(settings_actions, tr("Pause"), _toggle_pause)
 	var save_actions := HBoxContainer.new()
 	save_actions.add_theme_constant_override("separation", 4)
 	settings_box.add_child(save_actions)
-	_tbutton(save_actions, "Speichern", _save_game)
-	_tbutton(save_actions, "Laden", _load_game)
-	var menu_btn := _tbutton(save_actions, "Hauptmenue", _back_to_menu)
-	menu_btn.tooltip_text = "Zurueck zum Hauptmenue. Vorher ggf. speichern — ungespeicherter Fortschritt geht verloren."
+	_tbutton(save_actions, tr("Speichern"), _save_game)
+	_tbutton(save_actions, tr("Laden"), _load_game)
+	_tbutton(save_actions, "Handbuch", func(): get_node("/root/Localization").open_manual(self))
+	var menu_btn := _tbutton(save_actions, tr("Hauptmenue"), _back_to_menu)
+	menu_btn.tooltip_text = tr("Zurück zum Hauptmenü. Bei ungespeicherten Änderungen erscheint eine Speicherabfrage.")
 	var scale_actions := HBoxContainer.new()
 	scale_actions.add_theme_constant_override("separation", 4)
 	settings_box.add_child(scale_actions)
-	_tbutton(scale_actions, "UI klein", _set_ui_scale.bind("klein"))
-	_tbutton(scale_actions, "UI mittel", _set_ui_scale.bind("mittel"))
-	_tbutton(scale_actions, "UI gross", _set_ui_scale.bind("gross"))
+	_tbutton(scale_actions, tr("UI klein"), _set_ui_scale.bind("klein"))
+	_tbutton(scale_actions, tr("UI mittel"), _set_ui_scale.bind("mittel"))
+	_tbutton(scale_actions, tr("UI gross"), _set_ui_scale.bind("gross"))
 	var rules_actions := HBoxContainer.new()
 	rules_actions.add_theme_constant_override("separation", 4)
 	settings_box.add_child(rules_actions)
-	var beer_btn := _tbutton(rules_actions, "Bier→Minen", _toggle_mines_beer)
-	beer_btn.tooltip_text = "Hausregel: Minen nehmen auch Bier als Nahrung (Original: nur Fisch/Fleisch/Brot)."
-	var outc_btn := _tbutton(rules_actions, "Outbox", _toggle_output_via_carrier)
-	outc_btn.tooltip_text = "Ressourcen-Outbox: AUS = Arbeiter/Tuer-Traeger bringen die fertige Ware selbst zur Flagge (Default). AN = die Strassentraeger holen die Ware durch die Tuer aus Haus/Lager; der Tuer-Traeger des Lagers ruht dann (#66, #67, #68)."
+	var beer_btn := _tbutton(rules_actions, tr("Bier→Minen"), _toggle_mines_beer)
+	beer_btn.tooltip_text = tr("Hausregel: Minen nehmen auch Bier als Nahrung (Original: nur Fisch/Fleisch/Brot).")
+	var outc_btn := _tbutton(rules_actions, tr("Outbox"), _toggle_output_via_carrier)
+	outc_btn.tooltip_text = tr("Ressourcen-Outbox: AUS = Arbeiter/Tuer-Traeger bringen die fertige Ware selbst zur Flagge (Default). AN = die Strassentraeger holen die Ware durch die Tuer aus Haus/Lager; der Tuer-Traeger des Lagers ruht dann (#66, #67, #68).")
 	_update_settings_text()
 
 	_build_tools_panel()
@@ -988,22 +1013,22 @@ func _build_ui() -> void:
 	# Flaggen-Kontextmenü (S2-artig): erscheint an der angeklickten Flagge.
 	_flag_menu = _floating_panel(Vector2(0, 0), Vector2(0, 0), Vector2(168, 0))
 	_flag_menu.visible = false
-	var flag_box := _add_window_chrome(_flag_menu, "Flagge", _close_flag_menu)
-	_tbutton(flag_box, "Weg bauen", _flag_menu_build_road)
-	_tbutton(flag_box, "Flagge entfernen", _flag_menu_remove)
-	var geo := _tbutton(flag_box, "Geologe", _noop)
+	var flag_box := _add_window_chrome(_flag_menu, tr("Flagge"), _close_flag_menu)
+	_tbutton(flag_box, tr("Weg bauen"), _flag_menu_build_road)
+	_tbutton(flag_box, tr("Flagge entfernen"), _flag_menu_remove)
+	var geo := _tbutton(flag_box, tr("Geologe"), _noop)
 	geo.disabled = true
-	geo.tooltip_text = "Noch nicht implementiert"
-	var scout := _tbutton(flag_box, "Spaeher", _noop)
+	geo.tooltip_text = tr("Noch nicht implementiert")
+	var scout := _tbutton(flag_box, tr("Spaeher"), _noop)
 	scout.disabled = true
-	scout.tooltip_text = "Noch nicht implementiert"
+	scout.tooltip_text = tr("Noch nicht implementiert")
 
 	# Straßen-Kontextmenü (S2-artig): erscheint an der angeklickten Straße.
 	_road_menu = _floating_panel(Vector2(0, 0), Vector2(0, 0), Vector2(180, 0))
 	_road_menu.visible = false
-	var road_box := _add_window_chrome(_road_menu, "Strasse", _close_road_menu)
-	_tbutton(road_box, "Strasse entfernen", _road_menu_remove)
-	_tbutton(road_box, "Flagge einfuegen", _road_menu_insert_flag)
+	var road_box := _add_window_chrome(_road_menu, tr("Strasse"), _close_road_menu)
+	_tbutton(road_box, tr("Strasse entfernen"), _road_menu_remove)
+	_tbutton(road_box, tr("Flagge einfuegen"), _road_menu_insert_flag)
 
 	# Sieg/Niederlage-Anzeige (zentriert)
 	_status_label = Label.new()
@@ -1067,11 +1092,11 @@ func _add_window_chrome(panel: PanelContainer, title: String, on_close: Callable
 	# Park/Einklappen (obere rechte Ecke): klappt das Fenster auf die Titelleiste ein
 	# (Rollup) — die Höhe schrumpft wirklich, nicht nur der Inhalt verschwindet.
 	var park := _chrome_button("_", func(): _toggle_park(panel, content, head))
-	park.tooltip_text = "Einklappen / Ausklappen"
+	park.tooltip_text = tr("Einklappen / Ausklappen")
 	head.add_child(park)
 	# Schließen (obere Ecke) — zusätzlich schließt Rechtsklick im Fenster.
 	var close := _chrome_button("X", on_close)
-	close.tooltip_text = "Schliessen (oder Rechtsklick im Fenster)"
+	close.tooltip_text = tr("Schliessen (oder Rechtsklick im Fenster)")
 	head.add_child(close)
 
 	panel.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -1088,7 +1113,7 @@ func _add_window_chrome(panel: PanelContainer, title: String, on_close: Callable
 	grip.color = UISkin.color("accent", Color(0.9, 0.74, 0.33)).darkened(0.1)
 	grip.custom_minimum_size = Vector2(14, 14) * UISkin.ui_scale()
 	grip.mouse_filter = Control.MOUSE_FILTER_STOP
-	grip.tooltip_text = "Groesse ziehen"
+	grip.tooltip_text = tr("Groesse ziehen")
 	var rs := {active = false, start_mouse = Vector2.ZERO, w = 0.0, h = 0.0}
 	grip.gui_input.connect(func(ev): _window_resize_input(panel, rs, ev))
 	grip_row.add_child(grip)
@@ -1196,7 +1221,7 @@ func _build_stock_cells(parent: GridContainer) -> void:
 		var cell := HBoxContainer.new()
 		cell.custom_minimum_size = Vector2(UISkin.layout_num("good_cell_width", 56),
 			UISkin.layout_num("good_cell_height", 24))
-		cell.tooltip_text = Goods.name_of(g)
+		cell.tooltip_text = tr(Goods.name_of(g))
 		parent.add_child(cell)
 		var icon := TextureRect.new()
 		var icon_px := UISkin.layout_num("good_icon_size", 18)
@@ -1223,7 +1248,7 @@ func _open_general_build_menu() -> void:
 		_position_build_panel_default()
 		_build_panel.visible = true
 	_show_category(ui_category)
-	_flash("Baufenster: alle Gebaeude. Space zeigt Bauplaetze; Klick auf Marker filtert passend.")
+	_flash(tr("Baufenster: alle Gebaeude. Space zeigt Bauplaetze; Klick auf Marker filtert passend."))
 
 
 func _position_build_panel_default() -> void:
@@ -1422,12 +1447,12 @@ func _update_buildings_panel() -> void:
 	var names := keys.keys()
 	names.sort()
 	var lines := PackedStringArray()
-	lines.append("Gebaeude (fertig | im Bau):")
+	lines.append(tr("Gebaeude (fertig | im Bau):"))
 	if names.is_empty():
 		lines.append("—")
 	for k in names:
-		var nm := String(BuildingCatalog.get_def(k).get("name", k))
-		lines.append("%s: %d | %d" % [nm, int(built.get(k, 0)), int(building.get(k, 0))])
+		var nm := tr(String(BuildingCatalog.get_def(k).get("name", k)))
+		lines.append(tr("%s: %d | %d") % [nm, int(built.get(k, 0)), int(building.get(k, 0))])
 	_buildings_label.text = "\n".join(lines)
 
 
@@ -1449,16 +1474,16 @@ func _update_stats_panel() -> void:
 		if c.active:
 			active_carriers += 1
 	var lines := PackedStringArray()
-	lines.append("Statistik")
-	lines.append("Gebaeude: %d  (im Bau: %d)" % [own_b, in_build])
-	lines.append("Flaggen: %d" % state.flags.size())
-	lines.append("Wege: %d" % state.roads.size())
-	lines.append("Traeger (aktiv): %d" % active_carriers)
-	lines.append("Soldaten (Lager): %d" % economy.soldiers)
-	var rrt := economy.reserve_rank_text()
+	lines.append(tr("Statistik"))
+	lines.append(tr("Gebaeude: %d  (im Bau: %d)") % [own_b, in_build])
+	lines.append(tr("Flaggen: %d") % state.flags.size())
+	lines.append(tr("Wege: %d") % state.roads.size())
+	lines.append(tr("Traeger (aktiv): %d") % active_carriers)
+	lines.append(tr("Soldaten (Lager): %d") % economy.soldiers)
+	var rrt := economy.reserve_rank_text(tr)
 	if rrt != "":
-		lines.append("  %s" % rrt)
-	lines.append("Land (Knoten): %d" % state.territory.size())
+		lines.append(tr("  %s") % rrt)
+	lines.append(tr("Land (Knoten): %d") % state.territory.size())
 	_stats_label.text = "\n".join(lines)
 
 
@@ -1493,7 +1518,7 @@ func _build_tools_panel() -> void:
 	_tools_order_labels.clear()
 	_tools_panel = _floating_panel(Vector2(0.5, 0.5), Vector2(-225, -200), Vector2(225, 200))
 	_tools_panel.visible = false
-	var box := _add_window_chrome(_tools_panel, "Werkzeug-Produktion", _toggle_tools_settings)
+	var box := _add_window_chrome(_tools_panel, tr("Werkzeug-Produktion"), _toggle_tools_settings)
 
 	var px0 := UISkin.layout_num("good_icon_size", 18)
 	# Spaltenüberschriften: erklären Regler (laufende Produktion) vs. Bestellung (sofort).
@@ -1505,16 +1530,16 @@ func _build_tools_panel() -> void:
 	hspacer.custom_minimum_size = Vector2(px0 + 77, 0)  # über Icon + Name
 	header.add_child(hspacer)
 	var h_prio := Label.new()
-	h_prio.text = "Priorität – laufende Produktion (gewichtet)"
+	h_prio.text = tr("Priorität – laufende Produktion (gewichtet)")
 	h_prio.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h_prio.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	UISkin.apply_label(h_prio, true, 9)
 	header.add_child(h_prio)
 	var h_order := Label.new()
-	h_order.text = "Sofort"
+	h_order.text = tr("Sofort")
 	h_order.custom_minimum_size = Vector2(80, 0)
 	h_order.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	h_order.tooltip_text = "Sofort-Bestellung: einmalige feste Menge, wird mit Vorrang produziert."
+	h_order.tooltip_text = tr("Sofort-Bestellung: einmalige feste Menge, wird mit Vorrang produziert.")
 	UISkin.apply_label(h_order, true, 9)
 	header.add_child(h_order)
 	var hsep := HSeparator.new()
@@ -1543,7 +1568,7 @@ func _build_tools_panel() -> void:
 		icon.texture = UISkin.good_texture(g)
 		row.add_child(icon)
 		var name_lbl := Label.new()
-		name_lbl.text = Goods.name_of(g)
+		name_lbl.text = tr(Goods.name_of(g))
 		name_lbl.custom_minimum_size = Vector2(74, 0)
 		UISkin.apply_label(name_lbl, false, 10)
 		row.add_child(name_lbl)
@@ -1571,15 +1596,15 @@ func _build_tools_panel() -> void:
 		var gap := Control.new()
 		gap.custom_minimum_size = Vector2(6, 0)
 		row.add_child(gap)
-		_step_btn(row, "−", _step_tool_order.bind(g, -1)).tooltip_text = "Bestellmenge −1"
+		_step_btn(row, "−", _step_tool_order.bind(g, -1)).tooltip_text = tr("Bestellmenge −1")
 		var ord := Label.new()
 		ord.custom_minimum_size = Vector2(18, 0)
 		ord.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		ord.tooltip_text = "Sofort-Bestellung (mit Vorrang produziert)"
+		ord.tooltip_text = tr("Sofort-Bestellung (mit Vorrang produziert)")
 		UISkin.apply_label(ord, false, 10)
 		row.add_child(ord)
 		_tools_order_labels[g] = ord
-		_step_btn(row, "+", _step_tool_order.bind(g, 1)).tooltip_text = "Bestellmenge +1"
+		_step_btn(row, "+", _step_tool_order.bind(g, 1)).tooltip_text = tr("Bestellmenge +1")
 
 
 ## Militär-Fenster (#41): Rekrutierungsrate als Regler mit −/+ Schrittbuttons.
@@ -1589,10 +1614,10 @@ func _build_military_panel() -> void:
 	_mil_labels.clear()
 	_military_panel = _floating_panel(Vector2(0.5, 0.5), Vector2(-210, -165), Vector2(210, 165))
 	_military_panel.visible = false
-	var box := _add_window_chrome(_military_panel, "Militär", _toggle_military_settings)
+	var box := _add_window_chrome(_military_panel, tr("Militär"), _toggle_military_settings)
 
 	var hint := Label.new()
-	hint.text = "RTTR-Militäreinstellungen: Rekrutierung, Stärke und Besatzung nach Grenznähe."
+	hint.text = tr("RTTR-Militäreinstellungen: Rekrutierung, Stärke und Besatzung nach Grenznähe.")
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hint.mouse_filter = Control.MOUSE_FILTER_PASS
 	UISkin.apply_label(hint, true, 10)
@@ -1604,7 +1629,7 @@ func _build_military_panel() -> void:
 	mil.mouse_filter = Control.MOUSE_FILTER_PASS
 	box.add_child(mil)
 	var mil_label := Label.new()
-	mil_label.text = "Rekrutierung"
+	mil_label.text = tr("Rekrutierung")
 	mil_label.custom_minimum_size = Vector2(118, 0)
 	UISkin.apply_label(mil_label, false, 11)
 	mil.add_child(mil_label)
@@ -1627,15 +1652,15 @@ func _build_military_panel() -> void:
 
 	box.add_child(HSeparator.new())
 	# Stärke- und Besatzungsregler (#52). Skala: Verteidiger/Angriff 0..5, Besatzung 0..8.
-	_mil_row(box, "defense", "Verteidigerstärke", Economy.MIL_SCALE_DEFENSE)
-	_mil_row(box, "attack", "Angriffsstärke", Economy.MIL_SCALE_ATTACK)
-	_mil_row(box, "interior", "Besatzung Inneres", Economy.MIL_SCALE_OCCUPY)
-	_mil_row(box, "center", "Besatzung Mitte", Economy.MIL_SCALE_OCCUPY)
-	_mil_row(box, "border", "Besatzung Grenze", Economy.MIL_SCALE_OCCUPY)
+	_mil_row(box, "defense", tr("Verteidigerstärke"), Economy.MIL_SCALE_DEFENSE)
+	_mil_row(box, "attack", tr("Angriffsstärke"), Economy.MIL_SCALE_ATTACK)
+	_mil_row(box, "interior", tr("Besatzung Inneres"), Economy.MIL_SCALE_OCCUPY)
+	_mil_row(box, "center", tr("Besatzung Mitte"), Economy.MIL_SCALE_OCCUPY)
+	_mil_row(box, "border", tr("Besatzung Grenze"), Economy.MIL_SCALE_OCCUPY)
 
 	var std := Button.new()
-	std.text = "Standard"
-	std.tooltip_text = "Alle Militär-Regler auf die S2-Standardwerte zurücksetzen."
+	std.text = tr("Standard")
+	std.tooltip_text = tr("Alle Militär-Regler auf die S2-Standardwerte zurücksetzen.")
 	std.pressed.connect(_on_military_reset)
 	UISkin.apply_button(std)
 	box.add_child(std)
@@ -1680,10 +1705,10 @@ func _build_distribution_panel() -> void:
 	_dist_labels.clear()
 	_distribution_panel = _floating_panel(Vector2(0.5, 0.5), Vector2(-235, -210), Vector2(235, 210))
 	_distribution_panel.visible = false
-	var box := _add_window_chrome(_distribution_panel, "Warenverteilung", _toggle_distribution_settings)
+	var box := _add_window_chrome(_distribution_panel, tr("Warenverteilung"), _toggle_distribution_settings)
 
 	var hint := Label.new()
-	hint.text = "Wer bekommt eine knappe Ware bevorzugt? Höheres Gewicht = größerer Anteil."
+	hint.text = tr("Wer bekommt eine knappe Ware bevorzugt? Höheres Gewicht = größerer Anteil.")
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hint.mouse_filter = Control.MOUSE_FILTER_PASS
 	UISkin.apply_label(hint, true, 10)
@@ -1717,7 +1742,7 @@ func _build_distribution_panel() -> void:
 		gi.texture = UISkin.good_texture(g)
 		head.add_child(gi)
 		var gname := Label.new()
-		gname.text = Goods.name_of(g)
+		gname.text = tr(Goods.name_of(g))
 		UISkin.apply_label(gname, true, 11)
 		head.add_child(gname)
 		# Je Abnehmer eine Reglerzeile.
@@ -1730,7 +1755,7 @@ func _build_distribution_panel() -> void:
 			indent.custom_minimum_size = Vector2(px, 0)
 			row.add_child(indent)
 			var name_lbl := Label.new()
-			name_lbl.text = String(BuildingCatalog.get_def(def_id).get("name", def_id))
+			name_lbl.text = tr(String(BuildingCatalog.get_def(def_id).get("name", def_id)))
 			name_lbl.custom_minimum_size = Vector2(96, 0)
 			UISkin.apply_label(name_lbl, false, 10)
 			row.add_child(name_lbl)
@@ -1805,16 +1830,16 @@ func _step_distribution(good: int, def_id: String, delta: int) -> void:
 func _build_transport_panel() -> void:
 	_transport_panel = _floating_panel(Vector2(0.5, 0.5), Vector2(-210, -220), Vector2(210, 220))
 	_transport_panel.visible = false
-	var box := _add_window_chrome(_transport_panel, "Transport-Priorität", _toggle_transport_settings)
+	var box := _add_window_chrome(_transport_panel, tr("Transport-Priorität"), _toggle_transport_settings)
 
 	var hint := Label.new()
-	hint.text = "Welche Ware fährt bei Stau zuerst? Oben = höchste Priorität. ▲/▼ verschiebt, ⤒ ganz nach oben."
+	hint.text = tr("Welche Ware fährt bei Stau zuerst? Oben = höchste Priorität. ▲/▼ verschiebt, ⤒ ganz nach oben.")
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hint.mouse_filter = Control.MOUSE_FILTER_PASS
 	UISkin.apply_label(hint, true, 10)
 	box.add_child(hint)
-	var reset_btn := _tbutton(box, "Zurücksetzen", _reset_transport)
-	reset_btn.tooltip_text = "Transport-Priorität auf die Standardreihenfolge zurücksetzen."
+	var reset_btn := _tbutton(box, tr("Zurücksetzen"), _reset_transport)
+	reset_btn.tooltip_text = tr("Transport-Priorität auf die Standardreihenfolge zurücksetzen.")
 	box.add_child(HSeparator.new())
 
 	var scroll := ScrollContainer.new()
@@ -1857,13 +1882,13 @@ func _rebuild_transport_list() -> void:
 		icon.texture = UISkin.good_texture(g)
 		row.add_child(icon)
 		var name_lbl := Label.new()
-		name_lbl.text = Goods.name_of(g)
+		name_lbl.text = tr(Goods.name_of(g))
 		name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		UISkin.apply_label(name_lbl, false, 10)
 		row.add_child(name_lbl)
 		var top := _step_btn(row, "⤒", _step_transport_top.bind(g))
 		top.disabled = rank == 0
-		top.tooltip_text = "Ganz nach oben (höchste Priorität)"
+		top.tooltip_text = tr("Ganz nach oben (höchste Priorität)")
 		var up := _step_btn(row, "▲", _step_transport.bind(g, -1))
 		up.disabled = rank == 0
 		var down := _step_btn(row, "▼", _step_transport.bind(g, 1))
@@ -2072,7 +2097,7 @@ func _rebuild_ui_after_scale() -> void:
 	if _settings_panel != null:
 		_settings_panel.visible = true
 		_update_settings_text()
-	_flash("UI-Groesse: " + UISkin.ui_scale_name())
+	_flash(tr("UI-Groesse: ") + UISkin.ui_scale_name())
 
 
 ## Blendet die LEGACY-Verwaltungsfenster aus (Map-Kontextmenüs nutzen das). Die
@@ -2087,10 +2112,10 @@ func _hide_management_panels(except: Control = null) -> void:
 
 func _map_settings_text() -> String:
 	var size_label := "%dx%d" % [map.width, map.height] if map != null else "?"
-	var type_label := map_type
+	var type_label := tr(map_type)
 	if map_type == "zufall":
-		type_label = "%s (zufall)" % map_resolved_type
-	return "Welt-Seed: %s | Hash: %d\nGroesse: %s | Gegner: %d | Typ: %s | Generator: %s\n" % [
+		type_label = tr("%s (zufall)") % tr(map_resolved_type)
+	return tr("Welt-Seed: %s | Hash: %d\nGroesse: %s | Gegner: %d | Typ: %s | Generator: %s\n") % [
 		map_seed_text, map_seed_value, size_label, map_enemy_count, type_label,
 		map_generator_version]
 
@@ -2111,20 +2136,20 @@ func _options_overview_text() -> String:
 	var gold := UISkin.option_bool("map_replace_gold", false)
 	var outc := economy != null and economy.output_via_carrier
 	var beer := economy != null and economy.mines_accept_beer
-	var s := "Aktive Optionen:\n"
-	s += _option_line("Bauhilfe beim Start", spots)
-	s += _option_line("Nebel des Krieges", fog)
-	s += _option_line("KI-Gegner aktiv", ai)
-	s += _option_line("Warenleiste oben", bar)
-	s += _option_line("Waren dicht stapeln", cluster)
-	s += _option_line("Gold durch Kohle ersetzt", gold)
-	s += _option_line("Ressourcen-Outbox (Strassentraeger holt aus dem Haus)", outc)
-	s += _option_line("Minen nehmen auch Bier", beer)
+	var s := tr("Aktive Optionen:\n")
+	s += _option_line(tr("Bauhilfe beim Start"), spots)
+	s += _option_line(tr("Nebel des Krieges"), fog)
+	s += _option_line(tr("KI-Gegner aktiv"), ai)
+	s += _option_line(tr("Warenleiste oben"), bar)
+	s += _option_line(tr("Waren dicht stapeln"), cluster)
+	s += _option_line(tr("Gold durch Kohle ersetzt"), gold)
+	s += _option_line(tr("Ressourcen-Outbox (Strassentraeger holt aus dem Haus)"), outc)
+	s += _option_line(tr("Minen nehmen auch Bier"), beer)
 	if UISkin.option_bool("dev_menu_unlocked", false):
-		s += _option_line("Dev: Startterritorium = ganze Karte",
+		s += _option_line(tr("Dev: Startterritorium = ganze Karte"),
 			UISkin.option_bool("dev_full_territory", false))
-		s += _option_line("Dev: Erze sichtbar", UISkin.option_bool("dev_show_ore", false))
-		s += _option_line("Dev: Alles aufgedeckt", UISkin.option_bool("dev_reveal_all", false))
+		s += _option_line(tr("Dev: Erze sichtbar"), UISkin.option_bool("dev_show_ore", false))
+		s += _option_line(tr("Dev: Alles aufgedeckt"), UISkin.option_bool("dev_reveal_all", false))
 	return s
 
 
@@ -2132,18 +2157,18 @@ func _update_settings_text() -> void:
 	if _settings_body == null:
 		return
 	_settings_body.text = \
-		"Hotkeys: Space Bauplaetze, B Baufenster, S Optionen, I Waren, " + \
-		"M Minikarte, H HQ, F Nebel, Y UI aus/an.\n\n" + \
-		"UI-Groesse: %s\n\n" % UISkin.ui_scale_name() + \
+		tr("Hotkeys: Space Bauplaetze, B Baufenster, S Optionen, I Waren, ") + \
+		tr("M Minikarte, H HQ, F Nebel, Y UI aus/an.\n\n") + \
+		tr("UI-Groesse: %s\n\n") % tr(UISkin.ui_scale_name()) + \
 		_map_settings_text() + "\n" + \
 		_options_overview_text() + "\n" + \
-		"Anpassbar:\n" + \
-		"- assets/ui.json: UI-Farben, Randabstaende, Panel-/Button-Groessen\n" + \
-		"- assets/design.json: Gebaeude-/Flaggen-/Bauplatzgroessen und Eingange\n" + \
-		"- assets/tuning.json: Arbeitergeschwindigkeit, Aktions-/Wartezeiten, Baumwachstum\n" + \
-		"- assets/ui/build_spots/*.png: Bauplatzmarker\n" + \
-		"- assets/ui/flag_*.png und assets/buildings/*_<spieler>.png: Spielerfarben\n\n" + \
-		"Naechste Skin-Stufe: 9-Patch-Panels, Icon-Set und ein eigener UI-Editor."
+		tr("Anpassbar:\n") + \
+		tr("- assets/ui.json: UI-Farben, Randabstaende, Panel-/Button-Groessen\n") + \
+		tr("- assets/design.json: Gebaeude-/Flaggen-/Bauplatzgroessen und Eingange\n") + \
+		tr("- assets/tuning.json: Arbeitergeschwindigkeit, Aktions-/Wartezeiten, Baumwachstum\n") + \
+		tr("- assets/ui/build_spots/*.png: Bauplatzmarker\n") + \
+		tr("- assets/ui/flag_*.png und assets/buildings/*_<spieler>.png: Spielerfarben\n\n") + \
+		tr("Naechste Skin-Stufe: 9-Patch-Panels, Icon-Set und ein eigener UI-Editor.")
 
 
 func _toggle_build_spots() -> void:
@@ -2160,7 +2185,7 @@ func _toggle_fog() -> void:
 	if minimap != null:
 		minimap.set_fog_enabled(renderer.fog_enabled)
 	renderer.queue_redraw()
-	_flash("Nebel " + ("AN" if renderer.fog_enabled else "AUS"))
+	_flash(tr("Nebel ") + (tr("AN") if renderer.fog_enabled else tr("AUS")))
 
 
 ## Hausregel: Minen nehmen zusätzlich Bier als Nahrung (Original: nur Fisch/Fleisch/Brot).
@@ -2170,7 +2195,7 @@ func _toggle_mines_beer() -> void:
 	economy.set_mines_accept_beer(not economy.mines_accept_beer)
 	UISkin.set_option_bool("rule_mines_accept_beer", economy.mines_accept_beer)
 	_update_settings_text()
-	_flash("Bier als Minennahrung " + ("AN" if economy.mines_accept_beer else "AUS"))
+	_flash(tr("Bier als Minennahrung ") + (tr("AN") if economy.mines_accept_beer else tr("AUS")))
 
 
 ## #66: Ausgangsweg umschalten — Arbeiter traegt selbst (Default) ⟷ Strassentraeger holt.
@@ -2180,7 +2205,7 @@ func _toggle_output_via_carrier() -> void:
 	economy.set_output_via_carrier(not economy.output_via_carrier)
 	UISkin.set_option_bool("rule_output_via_carrier", economy.output_via_carrier)
 	_update_settings_text()
-	_flash("Ressourcen-Outbox " + ("AN (Strassentraeger holt)" if economy.output_via_carrier else "AUS (Arbeiter/Tuer-Traeger bringt)"))
+	_flash(tr("Ressourcen-Outbox ") + (tr("AN (Strassentraeger holt)") if economy.output_via_carrier else tr("AUS (Arbeiter/Tuer-Traeger bringt)")))
 
 
 ## Optionale obere Warenleiste ein-/ausblenden (im Original nicht dauerhaft da).
@@ -2189,14 +2214,14 @@ func _toggle_resource_bar() -> void:
 	UISkin.set_option_bool("show_resource_bar", on)
 	if _top_bar != null:
 		_top_bar.visible = on
-	_flash("Warenleiste " + ("AN" if on else "AUS"))
+	_flash(tr("Warenleiste ") + (tr("AN") if on else tr("AUS")))
 	_update_settings_text()
 
 
 func _toggle_ai() -> void:
 	economy.ai_enabled = not economy.ai_enabled
 	UISkin.set_option_bool("start_ai", economy.ai_enabled)
-	_flash("KI " + ("AN" if economy.ai_enabled else "AUS"))
+	_flash(tr("KI ") + (tr("AN") if economy.ai_enabled else tr("AUS")))
 	_update_labels()
 
 
@@ -2272,7 +2297,7 @@ func _flag_menu_build_road() -> void:
 	_set_mode(MODE_ROAD)
 	road_start = fp
 	unit_renderer.road_start = fp
-	_flash("Weg bauen: Ziel-Flagge anklicken.")
+	_flash(tr("Weg bauen: Ziel-Flagge anklicken."))
 
 
 func _flag_menu_remove() -> void:
@@ -2283,9 +2308,9 @@ func _flag_menu_remove() -> void:
 	if state.remove_at(fp):
 		economy.resync()
 		renderer.queue_redraw()
-		_flash("Flagge entfernt.")
+		_flash(tr("Flagge entfernt."))
 	else:
-		_flash("Flagge laesst sich nicht entfernen.")
+		_flash(tr("Flagge laesst sich nicht entfernen."))
 
 
 ## Straße, die [param pos] als Zwischenknoten (keine Endflagge) enthält — oder null.
@@ -2329,9 +2354,9 @@ func _road_menu_remove() -> void:
 	if state.remove_at(rp):
 		economy.resync()
 		renderer.queue_redraw()
-		_flash("Strasse entfernt.")
+		_flash(tr("Strasse entfernt."))
 	else:
-		_flash("Strasse laesst sich nicht entfernen.")
+		_flash(tr("Strasse laesst sich nicht entfernen."))
 
 
 func _road_menu_insert_flag() -> void:
@@ -2342,9 +2367,9 @@ func _road_menu_insert_flag() -> void:
 	if state.place_flag(rp.x, rp.y) != null:
 		economy.resync()
 		renderer.queue_redraw()
-		_flash("Flagge in die Strasse eingefuegt.")
+		_flash(tr("Flagge in die Strasse eingefuegt."))
 	else:
-		_flash("Hier laesst sich keine Flagge einfuegen.")
+		_flash(tr("Hier laesst sich keine Flagge einfuegen."))
 
 
 func _noop() -> void:
@@ -2355,28 +2380,28 @@ func _focus_headquarters() -> void:
 	var hq := economy.hq_pos_of(0)
 	if hq.x >= 0:
 		camera.position = map.node_world(hq.x, hq.y)
-		_flash("Zum HQ gesprungen.")
+		_flash(tr("Zum HQ gesprungen."))
 
 
 func _toggle_selected_production() -> void:
 	if selected == null or selected.is_hq or selected.owner != 0:
-		_flash("Kein eigenes Produktionsgebaeude gewaehlt.")
+		_flash(tr("Kein eigenes Produktionsgebaeude gewaehlt."))
 		return
 	var stopped := economy.toggle_production(selected)
-	_flash("Produktion " + ("gestoppt" if stopped else "laeuft"))
+	_flash(tr("Produktion ") + (tr("gestoppt") if stopped else tr("laeuft")))
 	_update_building_windows()
 
 
 func _delete_selected() -> void:
 	if selected == null or selected.is_hq or selected.owner != 0:
-		_flash("Abriss: eigenes Nicht-HQ-Gebaeude waehlen.")
+		_flash(tr("Abriss: eigenes Nicht-HQ-Gebaeude waehlen."))
 		return
 	var pos := selected.pos
 	selected = null
 	if state.remove_at(pos):
 		economy.resync()
 		renderer.queue_redraw()
-		_flash("Gebaeude abgerissen.")
+		_flash(tr("Gebaeude abgerissen."))
 		_update_building_windows()
 
 
@@ -2390,7 +2415,7 @@ func _selection_goto() -> void:
 	if selected == null:
 		return
 	camera.position = map.node_world(selected.pos.x, selected.pos.y)
-	_flash("Zum Gebaeude gesprungen.")
+	_flash(tr("Zum Gebaeude gesprungen."))
 
 
 func _open_building_window(b: WorldState.Building) -> void:
@@ -2467,19 +2492,19 @@ func _open_building_window(b: WorldState.Building) -> void:
 	var actions := HBoxContainer.new()
 	actions.add_theme_constant_override("separation", 4)
 	content.add_child(actions)
-	var stop := _tbutton(actions, "Stop", _toggle_production_window.bind(idx))
-	var coins := _tbutton(actions, "Münzen", _toggle_coins_window.bind(idx))
-	var goto_btn := _tbutton(actions, "Zum Geb.", _goto_building_window.bind(idx))
-	var demolish := _tbutton(actions, "Abriss", _delete_building_window.bind(idx))
-	var attack := _tbutton(actions, "Angriff", _attack_building_window.bind(idx))
+	var stop := _tbutton(actions, tr("Stop"), _toggle_production_window.bind(idx))
+	var coins := _tbutton(actions, tr("Münzen"), _toggle_coins_window.bind(idx))
+	var goto_btn := _tbutton(actions, tr("Zum Geb."), _goto_building_window.bind(idx))
+	var demolish := _tbutton(actions, tr("Abriss"), _delete_building_window.bind(idx))
+	var attack := _tbutton(actions, tr("Angriff"), _attack_building_window.bind(idx))
 	# Direkter Einstieg in die passende Einstellungsseite (Werkzeugmacher → Werkzeug,
 	# Schmiede → Militär). Label/Sichtbarkeit setzt _update_one_building_window.
-	var settings_btn := _tbutton(actions, "Werkzeuge", _open_building_settings.bind(idx))
+	var settings_btn := _tbutton(actions, tr("Werkzeuge"), _open_building_settings.bind(idx))
 	# Werft (#46): zwischen Boot- und Schiffbau umschalten.
-	var shipmode_btn := _tbutton(actions, "Baut: Boote", _toggle_shipyard_mode_window.bind(idx))
+	var shipmode_btn := _tbutton(actions, tr("Baut: Boote"), _toggle_shipyard_mode_window.bind(idx))
 	# Hafen (#46): Expedition vorbereiten + Seeangriff vorbereiten.
-	var expedition_btn := _tbutton(actions, "Expedition", _start_expedition_window.bind(idx))
-	var raid_btn := _tbutton(actions, "Seeangriff", _start_raid_window.bind(idx))
+	var expedition_btn := _tbutton(actions, tr("Expedition"), _start_expedition_window.bind(idx))
+	var raid_btn := _tbutton(actions, tr("Seeangriff"), _start_raid_window.bind(idx))
 
 	_building_windows[idx] = {
 		panel = panel, title = title, icon = icon, info = info,
@@ -2538,19 +2563,19 @@ func _update_one_building_window(idx: int) -> void:
 	title_label.text = title_text
 	icon.texture = GameTheme.building_texture(b.def_id, b.owner)
 	var own := b.owner == 0
-	var data := economy.building_info(b)
+	var data := economy.building_info(b, tr)
 	var parts := PackedStringArray()
 	if String(data.status) != "":
 		parts.append(String(data.status))
 	if String(data.warning) != "":
-		parts.append("! %s" % data.warning)
+		parts.append(tr("! %s") % data.warning)
 	info.text = "\n".join(parts)
 	var prod_label: Label = entry["prod"]
 	prod_label.visible = int(data.productivity) >= 0
 	if prod_label.visible:
-		prod_label.text = "Produktivität: %d %%" % int(data.productivity)
+		prod_label.text = tr("Produktivität: %d %%") % int(data.productivity)
 	var rows := _window_goods_rows(data)
-	var sig := _window_goods_sig(rows)
+	var sig := TranslationServer.get_locale() + _window_goods_sig(rows)
 	if sig != String(entry.get("goods_sig", "")):
 		_rebuild_window_goods(entry, rows)
 		entry["goods_sig"] = sig
@@ -2559,19 +2584,19 @@ func _update_one_building_window(idx: int) -> void:
 	stop.visible = own and not b.is_hq
 	# "Münzen an/aus" nur für eigene Militärgebäude (fordern Gold zur Beförderung).
 	coins.visible = own and not b.is_hq and b.influence > 0
-	coins.text = "Münzen: an" if b.wants_coins else "Münzen: aus"
+	coins.text = tr("Münzen: an") if b.wants_coins else tr("Münzen: aus")
 	demolish.visible = own and not b.is_hq
 	goto_btn.visible = true
 	attack.visible = (not own) and b.influence > 0
 	# Passende Einstellungsseite direkt aus dem Gebäude öffnen.
 	settings_btn.visible = own and (b.def_id == "smithy" or b.def_id == "toolmaker")
-	settings_btn.text = "Militär" if b.def_id == "smithy" else "Werkzeuge"
+	settings_btn.text = tr("Militär") if b.def_id == "smithy" else tr("Werkzeuge")
 	# Werft-Modus-Umschalter (#46): nur an der eigenen Werft.
 	var shipmode_btn: Button = entry["shipmode_btn"]
 	shipmode_btn.visible = own and b.def_id == "shipyard"
 	if shipmode_btn.visible:
 		var sm_bs: Economy.BState = economy.bstates.get(idx)
-		shipmode_btn.text = "Baut: Schiffe" if (sm_bs != null and sm_bs.build_ships) else "Baut: Boote"
+		shipmode_btn.text = tr("Baut: Schiffe") if (sm_bs != null and sm_bs.build_ships) else tr("Baut: Boote")
 	# Expeditions-Knopf nur am eigenen Hafen (#46): zeigt Vorbereitungs-Status.
 	var expedition_btn: Button = entry["expedition_btn"]
 	expedition_btn.visible = own and b.def_id == "harbor"
@@ -2580,17 +2605,17 @@ func _update_one_building_window(idx: int) -> void:
 	if expedition_btn.visible:
 		var hflag := state.map.idx(b.flag_pos.x, b.flag_pos.y)
 		if economy.is_expedition_prep(hflag):
-			expedition_btn.text = "Exp. läuft…"
-			expedition_btn.tooltip_text = economy.expedition_status(hflag)
+			expedition_btn.text = tr("Exp. läuft…")
+			expedition_btn.tooltip_text = economy.expedition_status(hflag, tr)
 		else:
-			expedition_btn.text = "Expedition"
-			expedition_btn.tooltip_text = "Expedition vorbereiten (ordert Material + Schiff)"
+			expedition_btn.text = tr("Expedition")
+			expedition_btn.tooltip_text = tr("Expedition vorbereiten (ordert Material + Schiff)")
 		if economy.is_raid_prep(hflag):
-			raid_btn.text = "Angriff läuft…"
-			raid_btn.tooltip_text = economy.raid_status(hflag)
+			raid_btn.text = tr("Angriff läuft…")
+			raid_btn.tooltip_text = economy.raid_status(hflag, tr)
 		else:
-			raid_btn.text = "Seeangriff"
-			raid_btn.tooltip_text = "Seeangriff vorbereiten (Schiff lädt Soldaten, erobert feindlichen Hafen)"
+			raid_btn.text = tr("Seeangriff")
+			raid_btn.tooltip_text = tr("Seeangriff vorbereiten (Schiff lädt Soldaten, erobert feindlichen Hafen)")
 
 
 ## Garnison + Rang als Icons (statt Textzeile): gefüllte Spielerfarb-Plätze für
@@ -2626,32 +2651,32 @@ func _update_window_military(entry: Dictionary, b: WorldState.Building) -> void:
 				icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 				icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 				icon.texture = badge
-				icon.tooltip_text = "%s (Garnison %d/%d)" % [Economy.RANK_NAMES[rr], b.garrison, b.capacity]
+				icon.tooltip_text = tr("%s (Garnison %d/%d)") % [tr(Economy.RANK_NAMES[rr]), b.garrison, b.capacity]
 				icon.mouse_filter = Control.MOUSE_FILTER_PASS
 				mil_box.add_child(icon)
 			else:
 				var slot := ColorRect.new()
 				slot.custom_minimum_size = Vector2(px * 0.7, px)
 				slot.color = col.lightened(rr * 0.16)
-				slot.tooltip_text = "%s (%d/%d)" % [Economy.RANK_NAMES[rr], b.garrison, b.capacity]
+				slot.tooltip_text = tr("%s (%d/%d)") % [tr(Economy.RANK_NAMES[rr]), b.garrison, b.capacity]
 				slot.mouse_filter = Control.MOUSE_FILTER_PASS
 				mil_box.add_child(slot)
 		else:
 			var empty := ColorRect.new()
 			empty.custom_minimum_size = Vector2(px * 0.7, px)
 			empty.color = Color(col.r, col.g, col.b, 0.22)
-			empty.tooltip_text = "Freier Platz (%d/%d)" % [b.garrison, b.capacity]
+			empty.tooltip_text = tr("Freier Platz (%d/%d)") % [b.garrison, b.capacity]
 			empty.mouse_filter = Control.MOUSE_FILTER_PASS
 			mil_box.add_child(empty)
 
 
 func _building_window_title(b: WorldState.Building) -> String:
 	var d := BuildingCatalog.get_def(b.def_id)
-	var title := String(d.get("name", b.def_id))
+	var title := tr(String(d.get("name", b.def_id)))
 	if b.owner != 0:
-		title += " (Gegner)"
+		title += tr(" (Gegner)")
 	if b.under_construction:
-		title += " (Bau)"
+		title += tr(" (Bau)")
 	return title
 
 
@@ -2687,8 +2712,8 @@ func _rebuild_window_goods(entry: Dictionary, rows: Array) -> void:
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 2)
 		row.mouse_filter = Control.MOUSE_FILTER_PASS
-		row.tooltip_text = Goods.name_of(int(r.good)) \
-			+ (" (Ausgang)" if r.kind == "out" else " (Bedarf: hell = vorhanden)")
+		row.tooltip_text = tr(Goods.name_of(int(r.good))) \
+			+ (tr(" (Ausgang)") if r.kind == "out" else tr(" (Bedarf: hell = vorhanden)"))
 		box.add_child(row)
 		var prefix := Label.new()
 		UISkin.apply_label(prefix, true, 11)
@@ -2741,7 +2766,7 @@ func _toggle_shipyard_mode_window(idx: int) -> void:
 		return
 	bs.build_ships = not bs.build_ships
 	bs.ship_progress = 0
-	_flash("Werft baut jetzt %s." % ("Schiffe" if bs.build_ships else "Boote"))
+	_flash(tr("Werft baut jetzt %s.") % (tr("Schiffe") if bs.build_ships else tr("Boote")))
 	_update_one_building_window(idx)
 
 
@@ -2753,9 +2778,9 @@ func _start_expedition_window(idx: int) -> void:
 	var b: WorldState.Building = state.buildings[idx]
 	if b.owner != 0 or b.def_id != "harbor":
 		return
-	var msg := economy.prepare_expedition(state.map.idx(b.flag_pos.x, b.flag_pos.y), 0)
+	var msg := economy.prepare_expedition(state.map.idx(b.flag_pos.x, b.flag_pos.y), 0, tr)
 	if msg == "":
-		_flash("Expedition wird vorbereitet — Material & Schiff werden geordert.")
+		_flash(tr("Expedition wird vorbereitet — Material & Schiff werden geordert."))
 	else:
 		_flash(msg)
 	_update_one_building_window(idx)
@@ -2770,9 +2795,9 @@ func _start_raid_window(idx: int) -> void:
 	var b: WorldState.Building = state.buildings[idx]
 	if b.owner != 0 or b.def_id != "harbor":
 		return
-	var msg := economy.prepare_raid(state.map.idx(b.flag_pos.x, b.flag_pos.y), 0)
+	var msg := economy.prepare_raid(state.map.idx(b.flag_pos.x, b.flag_pos.y), 0, tr)
 	if msg == "":
-		_flash("Seeangriff wird vorbereitet — Schiff lädt Soldaten, sobald bereit.")
+		_flash(tr("Seeangriff wird vorbereitet — Schiff lädt Soldaten, sobald bereit."))
 	else:
 		_flash(msg)
 	_update_one_building_window(idx)
@@ -2787,7 +2812,7 @@ func _toggle_coins_window(idx: int) -> void:
 	if b.owner != 0 or b.influence <= 0:
 		return
 	b.wants_coins = not b.wants_coins
-	_flash("Münzanforderung %s." % ("AN" if b.wants_coins else "AUS"))
+	_flash(tr("Münzanforderung %s.") % (tr("AN") if b.wants_coins else tr("AUS")))
 	_update_one_building_window(idx)
 
 
@@ -2797,7 +2822,7 @@ func _goto_building_window(idx: int) -> void:
 	var b: WorldState.Building = state.buildings[idx]
 	selected = b
 	camera.position = map.node_world(b.pos.x, b.pos.y)
-	_flash("Zum Gebaeude gesprungen.")
+	_flash(tr("Zum Gebaeude gesprungen."))
 
 
 func _delete_building_window(idx: int) -> void:
@@ -2806,7 +2831,7 @@ func _delete_building_window(idx: int) -> void:
 		return
 	var b: WorldState.Building = state.buildings[idx]
 	if b.is_hq or b.owner != 0:
-		_flash("Abriss: eigenes Nicht-HQ-Gebaeude waehlen.")
+		_flash(tr("Abriss: eigenes Nicht-HQ-Gebaeude waehlen."))
 		return
 	selected = b
 	var pos := b.pos
@@ -2814,7 +2839,7 @@ func _delete_building_window(idx: int) -> void:
 		_close_building_window(idx)
 		economy.resync()
 		renderer.queue_redraw()
-		_flash("Gebaeude abgerissen.")
+		_flash(tr("Gebaeude abgerissen."))
 
 
 func _attack_building_window(idx: int) -> void:
@@ -2850,13 +2875,13 @@ func _attack_target(target: WorldState.Building) -> void:
 			best_g = b.garrison
 			best = b
 	if best == null:
-		_flash("Kein eigenes Militaergebaeude mit Soldaten in Reichweite.")
+		_flash(tr("Kein eigenes Militaergebaeude mit Soldaten in Reichweite."))
 		return
 	var n := economy.send_attackers(best, target)
 	if n <= 0:
-		_flash("Zu wenige Soldaten oder Angriffsstärke zu niedrig (Militär-Regler).")
+		_flash(tr("Zu wenige Soldaten oder Angriffsstärke zu niedrig (Militär-Regler)."))
 		return
-	_flash("Angriff mit %d Soldaten!" % n)
+	_flash(tr("Angriff mit %d Soldaten!") % n)
 
 
 func _show_category(cat: String) -> void:
@@ -2871,17 +2896,17 @@ func _show_category(cat: String) -> void:
 		ch.queue_free()
 	if _build_caption != null:
 		if build_window_spot.x >= 0:
-			_build_caption.text = "Bauen (%d,%d): bis %s - %s" % [
+			_build_caption.text = tr("Bauen (%d,%d): bis %s - %s") % [
 				build_window_spot.x, build_window_spot.y, _bq_name(build_filter_bq), _group_label(cat)]
 		else:
-			_build_caption.text = "Bauen - %s" % _group_label(cat)
+			_build_caption.text = tr("Bauen - %s") % _group_label(cat)
 	for id in BuildingCatalog.menu_order():
 		if _building_in_group(id, cat) and _building_allowed_by_filter(id):
 			var cb := _build_from_spot.bind(id) if build_window_spot.x >= 0 else _select_building.bind(id)
 			_build_building_button(_build_row, id, cb, content_scale)
 	if _build_row.get_child_count() == 0:
 		var empty := Label.new()
-		empty.text = "Keine passenden Gebäude in dieser Kategorie."
+		empty.text = tr("Keine passenden Gebäude in dieser Kategorie.")
 		UISkin.apply_label(empty, true, 12)
 		_build_row.add_child(empty)
 	_refresh_build_panel_layout()
@@ -2889,11 +2914,11 @@ func _show_category(cat: String) -> void:
 
 func _group_label(group: String) -> String:
 	match group:
-		"mine": return "Bergwerke"
-		"hut": return "Kleine Häuser"
-		"house": return "Mittlere Häuser"
-		"castle": return "Große Häuser"
-		"harbor": return "Hafen"
+		"mine": return tr("Bergwerke")
+		"hut": return tr("Kleine Häuser")
+		"house": return tr("Mittlere Häuser")
+		"castle": return tr("Große Häuser")
+		"harbor": return tr("Hafen")
 	return group
 
 
@@ -2934,22 +2959,22 @@ func _first_category_for_bq(bq: int) -> String:
 ## Tooltip-Text eines Gebäudes: Name, Baukosten, Ein-/Ausgänge.
 func _building_tooltip(id: String) -> String:
 	var d := BuildingCatalog.get_def(id)
-	var t := String(d.get("name", id))
+	var t := tr(String(d.get("name", id)))
 	var cost: Dictionary = d.get("cost", {})
 	if not cost.is_empty():
 		var parts := PackedStringArray()
 		for g in cost:
-			parts.append("%dx %s" % [int(cost[g]), Goods.name_of(int(g))])
-		t += "\nKosten: " + ", ".join(parts)
+			parts.append(tr("%dx %s") % [int(cost[g]), tr(Goods.name_of(int(g)))])
+		t += tr("\nKosten: ") + ", ".join(parts)
 	var inp: Dictionary = d.get("inputs", {})
 	if not inp.is_empty():
 		var ip := PackedStringArray()
 		for g in inp:
-			ip.append("%dx %s" % [int(inp[g]), Goods.name_of(int(g))])
-		t += "\nEingang: " + ", ".join(ip)
+			ip.append(tr("%dx %s") % [int(inp[g]), tr(Goods.name_of(int(g)))])
+		t += tr("\nEingang: ") + ", ".join(ip)
 	var outp: int = int(d.get("output", -1))
 	if outp >= 0:
-		t += "\nAusgang: " + Goods.name_of(outp)
+		t += tr("\nAusgang: ") + tr(Goods.name_of(outp))
 	return t
 
 
@@ -2980,7 +3005,7 @@ func _tbutton(row: Container, text: String, cb: Callable) -> Button:
 
 func _build_building_button(row: Container, id: String, cb: Callable, content_scale := 1.0) -> Button:
 	var d := BuildingCatalog.get_def(id)
-	var name := String(d.get("name", id))
+	var name := tr(String(d.get("name", id)))
 	var btn := Button.new()
 	btn.text = ""
 	btn.tooltip_text = _building_tooltip(id)
@@ -3087,7 +3112,7 @@ func _build_from_spot(id: String) -> void:
 	if _place_building_at(pos, id):
 		economy.resync()
 		renderer.queue_redraw()
-		_flash("Baustelle gesetzt: " + String(BuildingCatalog.get_def(id).get("name", id)))
+		_flash(tr("Baustelle gesetzt: ") + tr(String(BuildingCatalog.get_def(id).get("name", id))))
 		build_window_spot = Vector2i(-1, -1)
 		build_filter_bq = -1
 		build_harbor = false
@@ -3097,7 +3122,7 @@ func _build_from_spot(id: String) -> void:
 			ui_category = "house"
 		_show_category(ui_category)
 	else:
-		_flash("Passt hier nicht mehr.")
+		_flash(tr("Passt hier nicht mehr."))
 
 
 ## Die frühere Debug-HUD (Modus/Knoten-Info oben links) ist entfernt — im Original
@@ -3137,7 +3162,7 @@ func _build_inventory_content(parent: VBoxContainer) -> void:
 
 	var goods_cap := Label.new()
 	UISkin.apply_label(goods_cap, false, 12)
-	goods_cap.text = "Waren"
+	goods_cap.text = tr("Waren")
 	body.add_child(goods_cap)
 	# Dev/Test (#): "Ressourcen manipulierbar" blendet hinter jeder Ware −/+ ein, um den
 	# HQ-Lagerbestand zur Laufzeit von Hand zu ändern (z. B. prüfen, ob Nahrung korrekt
@@ -3153,7 +3178,7 @@ func _build_inventory_content(parent: VBoxContainer) -> void:
 		var cell := HBoxContainer.new()
 		cell.add_theme_constant_override("separation", 2)
 		cell.custom_minimum_size = Vector2(96 if editable else 48, icon_px + 2)
-		cell.tooltip_text = Goods.name_of(g)
+		cell.tooltip_text = tr(Goods.name_of(g))
 		goods_grid.add_child(cell)
 		var ic := TextureRect.new()
 		ic.custom_minimum_size = Vector2(icon_px, icon_px)
@@ -3176,7 +3201,7 @@ func _build_inventory_content(parent: VBoxContainer) -> void:
 
 	var ppl_cap := Label.new()
 	UISkin.apply_label(ppl_cap, false, 12)
-	ppl_cap.text = "Bevölkerung & Berufe"
+	ppl_cap.text = tr("Bevölkerung & Berufe")
 	body.add_child(ppl_cap)
 	var ppl_grid := GridContainer.new()
 	ppl_grid.columns = 3
@@ -3223,13 +3248,13 @@ func _inventory_storage() -> Economy.Storage:
 
 func _inventory_title(st: Economy.Storage) -> String:
 	if st == null:
-		return "Inventur"
+		return tr("Inventur")
 	if economy != null and st.flag_idx == economy.hq_flag:
-		return "Inventur (HQ-Lager)"
+		return tr("Inventur (HQ-Lager)")
 	if st.bld != null:
-		var bname := String(BuildingCatalog.get_def(st.bld.def_id).get("name", st.bld.def_id))
-		return "Inventur (%s)" % bname
-	return "Inventur (HQ-Lager)"
+		var bname := tr(String(BuildingCatalog.get_def(st.bld.def_id).get("name", st.bld.def_id)))
+		return tr("Inventur (%s)") % bname
+	return tr("Inventur (HQ-Lager)")
 
 
 func _dev_adjust_stock(good: int, delta: int) -> void:
@@ -3262,18 +3287,18 @@ func _update_economy_panel() -> void:
 	for j in _inv_people:
 		var c: int = st.people.get(j, 0)
 		var pl: Label = _inv_people[j]
-		pl.text = "%s: %d" % [Jobs.name_of(j), c]
+		pl.text = tr("%s: %d") % [tr(Jobs.name_of(j)), c]
 		pl.modulate = Color(1, 1, 1, 1.0 if c > 0 else 0.3)
 	if _economy_panel != null and _economy_panel.has_meta("soldiers_label"):
 		var soldiers_text := ""
 		if st.bld != null and st.bld.def_id == "harbor":
-			soldiers_text = "Hafen-Garnison: siehe Hafenfenster"
+			soldiers_text = tr("Hafen-Garnison: siehe Hafenfenster")
 		else:
 			# Soldaten werden je Rang einzeln eingebucht (Gefreiter … Brigadegeneral), #52.
 			var rc := economy.reserve_rank_counts()
-			var sl: Array[String] = ["Soldaten (Lager):"]
+			var sl: Array[String] = [tr("Soldaten (Lager):")]
 			for r in range(Economy.RANK_MAX, -1, -1):
-				sl.append("  %s: %d" % [Economy.RANK_NAMES[r], rc[r]])
+				sl.append(tr("  %s: %d") % [tr(Economy.RANK_NAMES[r]), rc[r]])
 			soldiers_text = "\n".join(sl)
 		(_economy_panel.get_meta("soldiers_label") as Label).text = soldiers_text
 
@@ -3288,9 +3313,9 @@ func _update_selection_panel() -> void:
 	if _selection_panel != null:
 		_selection_panel.visible = true
 	var d := BuildingCatalog.get_def(selected.def_id)
-	var bname := String(d.get("name", selected.def_id))
+	var bname := tr(String(d.get("name", selected.def_id)))
 	if selected.owner != 0:
-		bname += " (Gegner)"
+		bname += tr(" (Gegner)")
 	# Titelleiste des Fensters zeigt den Gebäudenamen (wie im Original).
 	if _selection_panel != null and _selection_panel.has_meta("title_label"):
 		(_selection_panel.get_meta("title_label") as Label).text = bname
@@ -3298,12 +3323,12 @@ func _update_selection_panel() -> void:
 		_sel_title_label.text = bname
 	if _sel_icon != null:
 		_sel_icon.texture = GameTheme.building_texture(selected.def_id, selected.owner)
-	var lines := economy.building_status(selected)
+	var lines := economy.building_status(selected, tr)
 	if selected.influence > 0:
-		lines += "\nGarnison: %d/%d" % [selected.garrison, selected.capacity]
-		var rtext := economy.garrison_rank_text(selected)
+		lines += tr("\nGarnison: %d/%d") % [selected.garrison, selected.capacity]
+		var rtext := economy.garrison_rank_text(selected, tr)
 		if rtext != "":
-			lines += "\nRänge: %s" % rtext
+			lines += tr("\nRänge: %s") % rtext
 	_sel_label.text = lines
 	# Aktionen kontextabhängig: eigene Gebäude verwalten, Gegner-Militär angreifen.
 	var own := selected.owner == 0
@@ -3328,7 +3353,6 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_F3: _quick_load()
 			KEY_F5: _open_save_dialog()
 			KEY_F9: _open_load_browser()
-			KEY_F5: _new_game()
 			KEY_B: _toggle_build_panel()
 			KEY_S: _toggle_settings()
 			KEY_I: _toggle_economy_panel()
@@ -3469,14 +3493,14 @@ func _handle_build_spot_click() -> bool:
 			_build_panel.visible = true
 			_position_build_panel_near_node(hover)
 		_show_category("harbor")
-		_flash("Hafenpunkt gewaehlt: Hafen baubar.")
+		_flash(tr("Hafenpunkt gewaehlt: Hafen baubar."))
 		return true
 	if state.can_place_road_flag(hover.x, hover.y):
 		var f := state.place_flag(hover.x, hover.y)
 		if f != null:
 			economy.resync()
 			renderer.queue_redraw()
-			_flash("Strassen-Flagge gesetzt.")
+			_flash(tr("Strassen-Flagge gesetzt."))
 		return true
 	var bq := state.actual_build_spot_bq(hover.x, hover.y)
 	if bq < WorldState.BQ_FLAG:
@@ -3486,7 +3510,7 @@ func _handle_build_spot_click() -> bool:
 		if f != null:
 			economy.resync()
 			renderer.queue_redraw()
-			_flash("Flagge gesetzt.")
+			_flash(tr("Flagge gesetzt."))
 		return true
 	build_window_spot = hover
 	build_filter_bq = bq
@@ -3497,7 +3521,7 @@ func _handle_build_spot_click() -> bool:
 		_build_panel.visible = true
 		_position_build_panel_near_node(hover)
 	_show_category(ui_category)
-	_flash("Bauplatz gewaehlt: %s. Im Baufenster Gebaeude waehlen." % _bq_name(bq))
+	_flash(tr("Bauplatz gewaehlt: %s. Im Baufenster Gebaeude waehlen.") % _bq_name(bq))
 	return true
 
 
@@ -3528,8 +3552,8 @@ func _handle_road_click() -> bool:
 		r = state.build_waterway(road_start, hover)
 		if r != null:
 			economy.resync()
-			_flash("Wasserstrasse gebaut; Traeger holt Boot." if has_boat else
-				"Wasserstrasse gebaut; wartet auf Boot aus der Werft.")
+			_flash(tr("Wasserstrasse gebaut; Traeger holt Boot.") if has_boat else
+				tr("Wasserstrasse gebaut; wartet auf Boot aus der Werft."))
 	if r != null:
 		road_start = r.b
 		unit_renderer.road_start = road_start
@@ -3584,11 +3608,11 @@ func _pick_node(world_pos: Vector2) -> Vector2i:
 func _bq_name(bq: int) -> String:
 	match bq:
 		WorldState.BQ_NOTHING: return "-"
-		WorldState.BQ_FLAG:    return "Flagge"
-		WorldState.BQ_HUT:     return "Hütte"
-		WorldState.BQ_HOUSE:   return "Haus"
-		WorldState.BQ_CASTLE:  return "Burg"
-		WorldState.BQ_MINE:    return "Mine"
+		WorldState.BQ_FLAG:    return tr("Flagge")
+		WorldState.BQ_HUT:     return tr("Hütte")
+		WorldState.BQ_HOUSE:   return tr("Haus")
+		WorldState.BQ_CASTLE:  return tr("Burg")
+		WorldState.BQ_MINE:    return tr("Mine")
 	return "?"
 
 
@@ -3601,16 +3625,77 @@ func _save_game() -> void:
 	_open_save_dialog()
 
 
-## Zurück ins Hauptmenü (spart das Schließen/Neustarten des Spiels). Ungespeicherter
-## Fortschritt geht verloren — der Knopf liegt absichtlich im System-Menü neben
-## „Speichern", und der Tooltip warnt.
+## Zurück ins Hauptmenü; ungespeicherte Änderungen vorher bestätigen lassen.
 func _back_to_menu() -> void:
-	get_tree().change_scene_to_file("res://game/menu.tscn")
+	_request_leave("menu")
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+		_request_leave("quit")
+
+
+func _exit_tree() -> void:
+	get_tree().auto_accept_quit = true
+
+
+func _save_signature() -> String:
+	var digest := HashingContext.new()
+	digest.start(HashingContext.HASH_SHA256)
+	digest.update(var_to_bytes(_build_save_data()))
+	return digest.finish().hex_encode()
+
+
+func _request_leave(target: String) -> void:
+	if _leave_dialog != null and _leave_dialog.visible:
+		return
+	_leave_target = target
+	if _saved_signature != "" and _saved_signature == _save_signature():
+		_finish_leave()
+		return
+	_paused_before_leave = paused
+	paused = true
+	if _leave_dialog == null:
+		_leave_dialog = ConfirmationDialog.new()
+		_leave_dialog.exclusive = true
+		_leave_dialog.dialog_hide_on_ok = false
+		_leave_dialog.confirmed.connect(_save_and_leave)
+		_leave_dialog.canceled.connect(_cancel_leave)
+		_leave_dialog.custom_action.connect(func(action: StringName):
+			if action == &"discard":
+				_finish_leave())
+		_leave_dialog.add_button("Nicht speichern", false, "discard")
+		add_child(_leave_dialog)
+	_leave_dialog.title = tr("Ungespeicherter Fortschritt")
+	_leave_dialog.dialog_text = tr("Vor dem Verlassen speichern?")
+	_leave_dialog.ok_button_text = tr("Speichern und verlassen")
+	_leave_dialog.cancel_button_text = tr("Abbrechen")
+	_leave_dialog.popup_centered(Vector2i(500, 160))
+
+
+func _cancel_leave() -> void:
+	paused = _paused_before_leave
+	_leave_target = ""
+
+
+func _save_and_leave() -> void:
+	var name := _last_save_name if _last_save_name != "" else "Schnellspeicher"
+	if _save_to(SaveManager.slugify(name), name):
+		_finish_leave()
+	else:
+		_leave_dialog.dialog_text = tr("Speichern fehlgeschlagen.")
+
+
+func _finish_leave() -> void:
+	if _leave_target == "quit":
+		get_tree().quit()
+	else:
+		get_tree().change_scene_to_file("res://game/menu.tscn")
 
 
 ## Schnellspeichern (F2): in den zuletzt benutzten Slot, sonst "Schnellspeicher".
 func _quick_save() -> void:
-	var name := _last_save_name if _last_save_name != "" else "Schnellspeicher"
+	var name := _last_save_name if _last_save_name != "" else tr("Schnellspeicher")
 	_save_to(SaveManager.slugify(name), name)
 
 
@@ -3694,12 +3779,15 @@ func _build_save_data() -> Dictionary:
 
 
 ## Speichert unter einem benannten Slot (überschreibt gleichnamige Slots).
-func _save_to(slug: String, name: String) -> void:
+func _save_to(slug: String, name: String) -> bool:
 	if SaveManager.write(slug, name, _build_save_data()):
 		_last_save_name = name
-		_flash("Gespeichert: %s" % name)
+		_saved_signature = _save_signature()
+		_flash(tr("Gespeichert: %s") % name)
+		return true
 	else:
-		_flash("Speichern fehlgeschlagen.")
+		_flash(tr("Speichern fehlgeschlagen."))
+		return false
 
 
 ## "Laden"-Button/Taste: öffnet den Lade-Browser.
@@ -3711,7 +3799,7 @@ func _load_game() -> void:
 func _quick_load() -> void:
 	var path := SaveManager.latest_path()
 	if path == "":
-		_flash("Kein Spielstand.")
+		_flash(tr("Kein Spielstand."))
 		return
 	_load_from(path)
 
@@ -3720,10 +3808,11 @@ func _quick_load() -> void:
 func _load_from(path: String) -> void:
 	var data := SaveManager.read_path(path)
 	if data.is_empty():
-		_flash("Spielstand nicht lesbar.")
+		_flash(tr("Spielstand nicht lesbar."))
 		return
 	_last_save_name = String(data.get("save_name", _last_save_name))
 	_apply_save_data(data)
+	_saved_signature = _save_signature()
 
 
 func _apply_save_data(data: Dictionary) -> void:
@@ -3904,7 +3993,7 @@ func _apply_save_data(data: Dictionary) -> void:
 				camera.position = map.node_world(hq.x, hq.y)
 	renderer.queue_redraw()
 	var loaded_name := String(data.get("save_name", ""))
-	_flash("Geladen: %s" % loaded_name if loaded_name != "" else "Geladen.")
+	_flash(tr("Geladen: %s") % loaded_name if loaded_name != "" else tr("Geladen."))
 
 
 # --------------------------------------------------------------------------
@@ -3916,7 +4005,7 @@ func _ensure_saveload_panel() -> void:
 		return
 	_saveload_panel = _floating_panel(Vector2(0.5, 0.5), Vector2(-200, -190), Vector2(200, 190))
 	_saveload_panel.visible = false
-	var box := _add_window_chrome(_saveload_panel, "Speichern / Laden", _close_saveload)
+	var box := _add_window_chrome(_saveload_panel, tr("Speichern / Laden"), _close_saveload)
 	_saveload_body = VBoxContainer.new()
 	_saveload_body.add_theme_constant_override("separation", roundi(6.0 * UISkin.ui_scale()))
 	_saveload_body.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -3941,7 +4030,7 @@ func _open_save_dialog() -> void:
 	_clear_saveload_body()
 
 	var caption := Label.new()
-	caption.text = "Name des Speicherpunkts:"
+	caption.text = tr("Name des Speicherpunkts:")
 	UISkin.apply_label(caption, true, 12)
 	_saveload_body.add_child(caption)
 
@@ -3954,13 +4043,13 @@ func _open_save_dialog() -> void:
 	_saveload_name_edit.add_theme_font_size_override("font_size", maxi(9, roundi(12.0 * UISkin.ui_scale())))
 	_saveload_name_edit.text_submitted.connect(func(_t): _confirm_save())
 	row.add_child(_saveload_name_edit)
-	var save_btn := _tbutton(row, "Speichern", _confirm_save)
-	save_btn.tooltip_text = "Unter diesem Namen speichern (überschreibt gleichnamigen Slot)"
+	var save_btn := _tbutton(row, tr("Speichern"), _confirm_save)
+	save_btn.tooltip_text = tr("Unter diesem Namen speichern (überschreibt gleichnamigen Slot)")
 
 	var saves := SaveManager.list_saves()
 	if saves.size() > 0:
 		var hint := Label.new()
-		hint.text = "oder vorhandenen Slot überschreiben:"
+		hint.text = tr("oder vorhandenen Slot überschreiben:")
 		UISkin.apply_label(hint, true, 11)
 		_saveload_body.add_child(hint)
 		_add_saves_list(saves, false)
@@ -3974,14 +4063,14 @@ func _open_load_browser() -> void:
 	_clear_saveload_body()
 
 	var caption := Label.new()
-	caption.text = "Spielstand laden:"
+	caption.text = tr("Spielstand laden:")
 	UISkin.apply_label(caption, true, 12)
 	_saveload_body.add_child(caption)
 
 	var saves := SaveManager.list_saves()
 	if saves.is_empty():
 		var none := Label.new()
-		none.text = "Keine Spielstände vorhanden."
+		none.text = tr("Keine Spielstände vorhanden.")
 		UISkin.apply_label(none, true, 11)
 		_saveload_body.add_child(none)
 		return
@@ -4010,6 +4099,7 @@ func _add_saves_list(saves: Array, with_delete: bool) -> void:
 			String(e.get("name", "?")), String(e.get("size", "?")),
 			SaveManager.format_date(int(e.get("saved_at", 0)))]
 		var pick := Button.new()
+		pick.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 		pick.text = label
 		UISkin.apply_button(pick)
 		pick.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -4023,7 +4113,7 @@ func _add_saves_list(saves: Array, with_delete: bool) -> void:
 			pick.pressed.connect(func(): _saveload_name_edit.text = name)
 		rowc.add_child(pick)
 		var del := _tbutton(rowc, "X", _delete_save.bind(String(e.get("slug", "")), bool(e.get("legacy", false))))
-		del.tooltip_text = "Diesen Spielstand löschen"
+		del.tooltip_text = tr("Diesen Spielstand löschen")
 
 
 func _confirm_save() -> void:
@@ -4047,7 +4137,7 @@ func _delete_save(slug: String, legacy: bool) -> void:
 
 func _default_save_name() -> String:
 	var dt := Time.get_datetime_dict_from_system()
-	return "Spielstand %02d.%02d %02d:%02d" % [dt.day, dt.month, dt.hour, dt.minute]
+	return tr("Spielstand %02d.%02d %02d:%02d") % [dt.day, dt.month, dt.hour, dt.minute]
 
 
 func _flash(text: String) -> void:

@@ -1,0 +1,114 @@
+# Grenzmark player manual
+
+**English** · [Deutsch](README.de.md)
+
+Documented build: 0.0.2-dev, 2026-12-03. Development version, not a published release. The v0.0.1 download does not contain language switching or the exit prompt described here.
+
+## Contents
+
+1. First settlement
+2. Roads, workers and goods
+3. Production chains
+4. Military and territory
+5. Waterways and ships
+6. Menus and controls
+7. Language, saving and leaving
+8. Troubleshooting and glossary
+
+## 1. First settlement
+
+You manage buildings and transport routes. Workers automatically travel to workplaces and perform their jobs; you do not give them individual movement orders.
+
+1. Choose New game. Set map size, type and opponents. A flat map without opponents is a useful starting point. The shareable world seed describes the generated world; DEVMAP is a special test map.
+2. Start the game. Your headquarters (HQ) contains initial goods, workers and soldiers. H centers on it. Right/middle mouse drag pans the camera; the wheel zooms.
+3. Press Space or select the building-site toggle on the bottom bar. Markers identify flag, small/medium/large building, mine and harbor sites. Building requires your territory; a border tile alone is insufficient.
+4. Click a suitable site to open the filtered build menu. Start with a woodcutter near trees and a sawmill. Tooltips show construction costs and production inputs/outputs. Reserve enough boards and stone to finish this supply chain.
+5. Each building receives an entrance flag. Click it, choose Build road and click a flag connected to HQ. The game finds a route; blocked or unsuitable terrain can prevent a connection.
+6. Wait for materials and workers. Some sites must first be leveled. Click the building to inspect its status, delivered materials and warnings.
+7. Add a forester to replenish trees, a quarry near stone and food production. Expand gradually: simultaneous construction sites compete for materials.
+
+## 2. Roads, workers and goods
+
+Flags are transport junctions and temporary goods buffers. Roads connect flags; carriers move goods along segments. Inserting a flag into a road splits the segment and allows another connection. Flag and road windows offer removal and road-building actions.
+
+Buildings order supplies through the network. A worker needs a reachable workplace and, for relevant professions, a suitable tool. HQ/storehouse windows show goods and professions including zero quantities. Inventory distinguishes soldier ranks in reserve.
+
+Distribution weights determine which consumers receive scarce input goods. A higher weight means a larger share. Transport priority instead determines which goods move first during congestion. Tool production supports weighted ongoing production and immediate one-off orders; all-zero tool weights can stop automatic selection.
+
+The goods-output house rule changes who carries finished goods from a building to its flag. By default the worker/door carrier delivers. When enabled in Settings, road carriers collect goods from buildings.
+
+## 3. Production chains
+
+- Woodcutter → wood; sawmill turns wood into boards. Foresters plant replacement trees. Quarry workers extract surface stone.
+- Farm → grain; mill → flour; bakery uses flour and water → bread. Wells provide water. Fisheries and hunters provide other food. Pig farms and slaughterhouses provide meat.
+- Mines need a matching deposit and food. Fish, meat and bread are alternatives, not three mandatory simultaneous inputs. A house rule can allow beer too.
+- Iron ore + coal → iron at the smelter. Iron + boards → tools at the toolmaker. Iron + coal → swords and shields at the smithy.
+- Grain + water → beer at the brewery. Gold + coal → coins at the mint. Weapons and beer support recruitment; coins support promotion.
+
+Click buildings for exact requirements, output buffers and productivity. Productivity measures activity, not guaranteed current output. Missing inputs/workers, depleted resources or full outputs may stop work. P or Stop toggles production for the selected own building.
+
+## 4. Military and territory
+
+Occupied military buildings extend territory. A guardhouse holds 3 soldiers, a watchtower 6 and a fortress 9. Harbors also have garrisons. Construction alone is insufficient: soldiers must arrive. Building directly on the border is restricted.
+
+Open Military from the management bar. Recruitment, defender/attacker strength and garrison targets for interior, middle and border positions have separate sliders. Lower targets can send excess soldiers back to storage. Soldiers walk through entrances and return with ranks preserved; disconnected demolition has a fallback to avoid losing them.
+
+The five ranks are Private, Sergeant, Lieutenant, Major and Brigadier general. Military windows show rank badges and occupied/free slots. Enable coin requests there to permit promotion. The HQ inventory distinguishes reserve from stationed soldiers.
+
+To attack, select an enemy military building and use Attack. An own building with available soldiers must be in range; insufficient troops or attack settings can prevent dispatch. Combat is simplified. Individual duels, defender behavior and land-building capture remain tracked in issue #17: not every Settlers II rule is implemented.
+
+## 5. Waterways and ships
+
+Waterways connect suitable coastal flags. A water carrier needs a boat supplied by a shipyard; the connection may wait for one. Waterway boats and sea ships are different systems.
+
+Harbors require designated harbor points. In the shipyard window, choose boats or ships. Expedition in a harbor orders materials and a ship, starting when ready; clicking again cancels preparation. Naval attack prepares a ship with soldiers for a reachable enemy harbor. Tooltips show missing materials, ship or target. These are early Alpha systems.
+
+Fog hides unexplored areas and can be toggled. Geologist and Scout in the flag window are disabled placeholders, not available exploration commands yet (issue #21).
+
+## 6. Menus and controls
+
+Main menu: New game, Load game, Settings, Manual, Quit. Settings contains language, UI size, starting options, house rules and the design editor.
+
+During play the bottom bar groups Build, Management and System actions. Select buildings, flags and roads to open their windows. Drag title bars to move windows; controls collapse or close them. Right-click inside a window closes it. Clicking the minimap centers the camera.
+
+- B: build window. Space: building sites. 1: flag mode. 2: road mode. 9/Delete: demolition. 0/Escape: cancel/selection and close windows.
+- S: settings. I: inventory. M: minimap. H: headquarters. Y: hide/show interface.
+- F: fog. K: enable/disable AI. J: cycle opponent AI. P: stop/resume selected building production.
+- Pause: pause/resume simulation. + / -: speed (0.25×–8×).
+- F2: quicksave. F3: load latest save. F5: save dialog. F9: load browser.
+- Left-click: select or perform current action. Right/middle drag: pan. Wheel: zoom.
+
+Management offers Buildings, Statistics, Tools, Military, Distribution and Transport. System opens settings, with Save, Load, Manual and Main menu. The permanent goods bar is optional. The design editor changes asset layouts and writes project design files; it is a customization/development tool, not a map editor.
+
+## 7. Language, saving and leaving
+
+Open Settings in the main menu or press S during play. At Sprache / Language choose Deutsch or English. Text changes immediately and the preference survives restarting. Save names and world codes are not translated. Other settings/start options can have different persistence rules.
+
+Save/F5 names a slot; the same name overwrites that slot. F2 uses the last used name or a quicksave slot. Load/F9 lists saves; loading replaces the current game. Save first to keep current progress. Deleting a slot in the browser removes that save.
+
+Returning to the main menu or closing the window with unsaved changes pauses the simulation and asks whether to save. Save and leave writes to the last slot (or quicksave), then leaves. Do not save discards progress since the last save. Cancel restores the game and its previous pause state. Saving failure keeps the game open. An unchanged saved state needs no prompt. Forced process termination or power loss cannot show a dialog.
+
+Manual is available in the main menu and in-game settings. Its text is bundled for offline use; repository editions also include screenshots.
+
+## 8. Troubleshooting and glossary
+
+- Building does not finish: check continuous road connection to HQ, boards/stone, delivered materials, leveling and arriving builder. Do not spend all starting boards before the sawmill works.
+- Building does not produce: read its warning; check worker/tool, inputs, local resources, output buffer and Stop state.
+- Goods do not arrive: check road connections, carriers, flag congestion, distribution and transport priorities; waterways need boats too.
+- Military building stays empty: check reserve, roads and the relevant garrison slider. Coins promote soldiers; they do not replace recruits.
+- Cannot build: check territory, terrain, site size, objects, flag spacing and entrance. Harbors require harbor points.
+- Report bugs with build version, world seed, steps and expected/actual result; include screenshots or saves if useful.
+
+HQ = headquarters and initial storage. Flag = road junction with goods buffer. Garrison = stationed soldiers. Reserve = soldiers in storage. Input/output = consumed/produced goods. Deposit = resource used by a mine. World seed = reproducible starting-world description, not a savegame.
+
+Known limits: early Alpha balancing, AI and animation; slow building-site overlay on large territories; no multiplayer; incomplete audio; no guarantee of future save compatibility. This manual describes Grenzmark rather than promising complete compatibility with its inspirations.
+
+## Screenshots
+
+Screenshots: Settings, in-game settings and the exit prompt (0.0.2-dev).
+
+![settings — en](settings_en.png)
+
+![game — en](game_en.png)
+
+![leave — en](leave_en.png)

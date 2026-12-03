@@ -74,10 +74,10 @@ and user interface code.
 See [ROADMAP.md](ROADMAP.md) for the plan and [KNOWN_BUGS.txt](KNOWN_BUGS.txt) for
 known problems. These documents are currently in German.
 
-**Language:** The game currently uses German. The next Alpha release, **v0.0.2**,
-is planned to include German and English with a switchable, saved language
-preference ([issue #76](https://github.com/JobbeDeluxe/grenzmark/issues/76)).
-This README is already available in both languages.
+**Language:** The current development build **0.0.2-dev** supports German and
+English, switchable in Settings and remembered after restarting. The published
+v0.0.1 download remains German. See the [player manual](docs/manual/README.md)
+for the current controls, menus and game mechanics.
 
 ## Work ahead
 
@@ -183,9 +183,9 @@ requests** are welcome. Feedback and contributions may be in German or English.
 
 Before making changes, read the project documents (mostly German):
 
-A detailed **player manual in German and English** is planned in
-[issue #77](https://github.com/JobbeDeluxe/grenzmark/issues/77), covering game
-mechanics, menus, and step-by-step instructions without prior Settlers knowledge.
+A [player manual in English](docs/manual/README.md) and
+[German](docs/manual/README.de.md) covers game mechanics, menus and step-by-step
+instructions without prior Settlers knowledge.
 New controls and workflows must be documented alongside their implementation.
 
 - [AGENTS.md](AGENTS.md): agent workflow and project rules; English summary at the top.

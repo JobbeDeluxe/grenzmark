@@ -5,9 +5,13 @@
 - Fehlende UI-Rangabzeichen und bestehende Rang-Sprites 1–4 in Blau/Rot ins
   Repository aufgenommen; verhindert Ersatzflächen im Wachhaus-UI.
 - Deutsche und englische README mit Sprachlinks und Mitmach-Anleitung.
-- Handbuch für Einsteiger geplant (#77); dauerhafte Pflegepflicht für neue
-  Steuerungen, Menüs und Abläufe in AGENTS.md festgelegt.
-- Geplant: Deutsch/Englisch im Spiel umschaltbar und dauerhaft gespeichert (#76).
+- Deutsch/Englisch in Menü und Spiel umschaltbar, dauerhaft gespeichert; Katalog
+  für Menüs, Waren, Gebäude, Berufe, Ränge, Status und Meldungen (#76).
+- Spielerhandbuch DE/EN mit Einstieg, Mechanik, Menüwegen, Steuerung und FAQ;
+  offline aus Hauptmenü und Spieleinstellungen erreichbar (#77).
+- Beim Verlassen ungespeicherte Änderungen speichern/verwerfen oder abbrechen;
+  Speicherfehler verhindert das Schließen (#71).
+- Stand 0.0.2-dev; Veröffentlichung und Tag bleiben ausdrücklich dem Projektinhaber vorbehalten.
 
 ## v0.0.1 — Alpha (2026-12-01)
 
