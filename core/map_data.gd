@@ -360,10 +360,14 @@ func neighbor(x: int, y: int, dir: int) -> Vector2i:
 
 ## Die Terrains der 6 Dreiecke um einen Knoten (Rand → Wasser).
 func terrains_around(x: int, y: int) -> Array[int]:
-	var out: Array[int] = []
-	for tri in Grid.triangles_around(x, y):
-		out.append(get_tri(tri.pos, tri.kind))
-	return out
+	# Gleiche Reihenfolge wie Grid.triangles_around, ohne sechs temporäre Dictionaries.
+	var center := Vector2i(x, y)
+	var west := Grid.neighbor(x, y, Grid.W)
+	var northwest := Grid.neighbor(x, y, Grid.NW)
+	var northeast := Grid.neighbor(x, y, Grid.NE)
+	return [get_tri(center, Grid.TRI_R), get_tri(center, Grid.TRI_D),
+		get_tri(west, Grid.TRI_R), get_tri(northwest, Grid.TRI_R),
+		get_tri(northwest, Grid.TRI_D), get_tri(northeast, Grid.TRI_D)]
 
 
 ## Maximaler Höhenunterschied zu den 6 Nachbarn (für Hangneigung/BQ).
@@ -371,9 +375,9 @@ func max_slope(x: int, y: int) -> int:
 	var h0 := get_height(x, y)
 	var m := 0
 	for dir in Grid.DIRS:
-		var n := neighbor(x, y, dir)
-		if n.x >= 0:
-			m = maxi(m, absi(get_height(n.x, n.y) - h0))
+		var n := Grid.neighbor(x, y, dir)
+		if in_bounds(n.x, n.y):
+			m = maxi(m, absi(heights[n.y * width + n.x] - h0))
 	return m
 
 

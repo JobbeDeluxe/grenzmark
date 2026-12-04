@@ -35,12 +35,15 @@ var _last_cull_rect := Rect2(-1e9, -1e9, 0, 0)
 var fog_enabled := false        # Nebel des Krieges an/aus (zum Testen)
 var show_build_spots := false   # Bauplätze einblenden (Leertaste)
 
-# Ein Block mit höchstens 64 Knoten pro Redraw. Beim Schwenken bleiben überlappende
-# Blöcke im Cache, neue werden einzeln sichtbar, sobald sie fertig sind (#72).
-const SPOT_CHUNK := 8
+# Nahe am Fokus beginnen und mehrere Blöcke berechnen, solange Zeit im Frame ist.
+const SPOT_CHUNK := 4
+const SPOT_CACHE_MARGIN := 4
+const SPOT_FRAME_BUDGET_USEC := 6000
+const SPOT_PREPARE_BUDGET_USEC := 2500
 var _spot_chunks: Dictionary = {}
 var _spot_pending: Array[Vector2i] = []
 var _spot_chunk_range := Rect2i()
+var _spot_focus := Vector2.INF
 var _spot_target_sig := -1
 var _spot_terrain_revision := 0
 var _max_height := 0
@@ -51,6 +54,7 @@ func setup(world_state: WorldState) -> void:
 	_spot_chunks.clear()
 	_spot_pending.clear()
 	_spot_chunk_range = Rect2i()
+	_spot_focus = Vector2.INF
 	_spot_target_sig = -1
 	_max_height = 0
 	for height in state.map.heights:
@@ -127,8 +131,14 @@ func _process(delta: float) -> void:
 	# Läuft ein budgetierter Bauplatz-Aufbau, Redraws erzwingen, damit er zügig fertig
 	# wird (statt an den unregelmäßigen dirty-Redraws zu hängen). Nur wenn das Overlay
 	# sichtbar ist — sonst pausiert der Aufbau, bis es wieder eingeblendet wird.
-	if show_build_spots and (not _spot_pending.is_empty() or _spot_target_sig != _structure_sig()):
-		queue_redraw()
+	if show_build_spots:
+		if not _spot_pending.is_empty() or _spot_target_sig != _structure_sig():
+			queue_redraw()
+	elif state != null and _rect_close(r, _last_cull_rect):
+		# Bei ruhender Kamera den sichtbaren Bereich vorbereiten. Leertaste kann
+		# fertige Markierungen danach direkt zeichnen, auch bei weitem Zoom.
+		_update_build_spots(_visible_node_range(_max_height * Grid.HEIGHT_PER_LEVEL),
+			_spot_screen_center(), SPOT_PREPARE_BUDGET_USEC)
 
 
 ## Sichtbarer Weltausschnitt (+großzügiger Rand für hohe Sprites/Bäume). Berücksichtigt
@@ -316,9 +326,11 @@ func _occlude_node(p: Vector2, halfw: float, top: float, bottom: float) -> void:
 
 ## Bauplatz-Anzeige (Leertaste): Symbole je effektiver Bauqualität.
 func _draw_build_spots(nodes: Rect2i) -> void:
-	_update_build_spots(nodes)
-	for block in _spot_chunks.values():
-		for it in block.spots:
+	_update_build_spots(nodes, _spot_screen_center())
+	for block in _spot_chunks:
+		if not _spot_chunk_range.has_point(block):
+			continue
+		for it in _spot_chunks[block].spots:
 			var p: Vector2 = it.p
 			if not _in_view(p):
 				continue
@@ -331,13 +343,18 @@ func _draw_build_spots(nodes: Rect2i) -> void:
 			_occlude_node(p, 14.0, p.y - 16.0, p.y + 8.0)
 
 
+func _spot_screen_center() -> Vector2:
+	var vp := get_viewport()
+	return vp.get_canvas_transform().affine_inverse() * vp.get_visible_rect().get_center()
+
+
 ## Signatur für geänderte Mengen und explizite Gelände-Neuberechnungen.
 func _structure_sig() -> int:
 	return hash([state.buildings.size(), state.flags.size(), state.roads.size(),
 		state.territory.size(), state.map.objects.size(), _spot_terrain_revision])
 
 
-func _update_build_spots(nodes: Rect2i) -> void:
+func _update_build_spots(nodes: Rect2i, focus: Vector2, budget_usec := SPOT_FRAME_BUDGET_USEC) -> void:
 	var blocks := Rect2i()
 	if nodes.has_area():
 		var first := nodes.position / SPOT_CHUNK
@@ -353,18 +370,35 @@ func _update_build_spots(nodes: Rect2i) -> void:
 			rebuild = true
 	if rebuild:
 		_spot_chunk_range = blocks
+		var cache_range := blocks.grow(SPOT_CACHE_MARGIN) if blocks.has_area() else blocks
 		for block in _spot_chunks.keys():
-			if not blocks.has_point(block):
+			if not cache_range.has_point(block):
 				_spot_chunks.erase(block)
 		_spot_pending.clear()
-		for y in range(blocks.end.y - 1, blocks.position.y - 1, -1):
-			for x in range(blocks.end.x - 1, blocks.position.x - 1, -1):
+		for y in range(blocks.position.y, blocks.end.y):
+			for x in range(blocks.position.x, blocks.end.x):
 				var block := Vector2i(x, y)
 				if not _spot_chunks.has(block) or _spot_chunks[block].signature != _spot_target_sig:
 					_spot_pending.append(block)
-	if _spot_pending.is_empty():
-		return
-	var block: Vector2i = _spot_pending.pop_back()
+	if rebuild or _spot_focus.distance_squared_to(focus) > float(Grid.TILE_W * Grid.TILE_W):
+		_spot_focus = focus
+		_spot_pending.sort_custom(func(a: Vector2i, b: Vector2i) -> bool:
+			return _spot_block_distance(a, focus) > _spot_block_distance(b, focus))
+	var deadline := Time.get_ticks_usec() + budget_usec
+	while not _spot_pending.is_empty():
+		_build_spot_block(_spot_pending.pop_back())
+		if Time.get_ticks_usec() >= deadline:
+			break
+
+
+func _spot_block_distance(block: Vector2i, focus: Vector2) -> float:
+	var map := state.map
+	var middle := block * SPOT_CHUNK + Vector2i.ONE * (SPOT_CHUNK / 2)
+	middle = middle.clamp(Vector2i.ZERO, Vector2i(map.width - 1, map.height - 1))
+	return map.node_world(middle.x, middle.y).distance_squared_to(focus)
+
+
+func _build_spot_block(block: Vector2i) -> void:
 	var map := state.map
 	var area := Rect2i(block * SPOT_CHUNK, Vector2i.ONE * SPOT_CHUNK)
 	area = area.intersection(Rect2i(0, 0, map.width, map.height))

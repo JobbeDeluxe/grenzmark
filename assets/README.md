@@ -380,12 +380,35 @@ kleiner** (`unit_size`), sonst wirken die Menschen im Verhältnis zu groß.
 | Element | Ist in Grenzmark | ≈ Kacheln | Original / Hinweis |
 |---|---|---|---|
 | Spielflagge / Bauplatz-Icon | 30 px | ~0,47 | Original-Flagge ~0,4–0,5 Knoten hoch. |
-| Figur (Träger/Arbeiter/Soldat) | `unit_size = 18` px hoch | ~0,28 | Original ~0,4–0,5 Knoten (≈ 22–28 px) — etwas größer wäre originalnäher. |
+| Figur (Träger/Arbeiter/Soldat) | `unit_size = 18` px Zellhöhe | ~0,28 | Sichtbar rund 16 px bei Träger und Bauarbeiter. Testgrößen: 24 und 26 px Zellhöhe. |
 | Ware am Flaggenknoten | 8×8 px | ~0,13 | Aktuell 4er-Raster; Original: dicht ums Flaggenkreuz gestapelt (Issue #38). |
 | Feld (Acker) | 48×30 px Default | ~0,75 × 0,94 | Im Design-Editor frei skalierbar (`object_sizes`). |
 
 **Quellen (RTTR s25client):** `gameData/MapConsts.h` (Geometrie), `gameData/DoorConsts.h`
 (Anker), `world/BQCalculator.h` + `nodeObjs/noExtension.h` (Fußabdruck/Blockierung).
+
+**Lesbarkeit im Spiel (04.12.2026):** In Grenzmark misst die deckende Silhouette
+des Trägers bei `unit_size = 18` etwa 16 Weltpixel, beim Bauarbeiter je nach
+Laufbild 16–17. Die blaue Flagge misst sichtbar etwa 26 Weltpixel bei 30 Pixel
+Texturhöhe. Grundlage ist die Alpha-Grenze 128 in den aktuellen PNGs. In den
+[Spielbildern der originalen Gold Edition](https://www.gog.com/en/game/the_settlers_2_gold_edition)
+wirken Figuren näher an der Flaggenhöhe und sind gegenüber kleinen Gebäuden
+gut erkennbar. Das ist ein Bildvergleich bei unterschiedlichen Auflösungen.
+24 und 26 Weltpixel Zellhöhe sind zwei Grenzmark-Testwerte, keine Originalmaße.
+
+- Den ersten Träger als hausinterne Stilreferenz verwenden. Für Bauarbeiter und
+  weitere Berufe leicht stilisierte Silhouetten, größere Farbfelder und klarere
+  Werkzeuge vorsehen. Details wie Nähte und kleine Schnallen können bei der
+  Darstellung in Spielgröße zu Bildrauschen werden.
+- Neue Menschen bei Normalzoom in Bewegung neben einer Flagge und einer Hütte
+  und beim Durchschreiten einer Tür prüfen. Sichtbare Figur samt Fußanker über
+  alle Laufbilder vergleichen, einschließlich transparenter Ränder. Für einen
+  ersten Vergleich den Bauarbeiter in 18, 24 und 26 Pixel Zellhöhe nebeneinander
+  ansehen und die Lesbarkeit vor einer Änderung am Standardwert bewerten.
+- Neue Häuser mit derselben Figur und Flagge in einer Spielsituation prüfen.
+  Ein klar lesbarer Eingang, ruhige Flächen und erkennbare Größenklassen helfen
+  mehr als zusätzliche Kleindetails. Grenzmarks vorhandene eigene Grafik dient
+  als Gestaltungsreferenz.
 
 ### Hauptmenü-Hintergrund austauschen
 Das Hauptmenü lädt optional `assets/ui/main_menu_background.png`. Du kannst die
