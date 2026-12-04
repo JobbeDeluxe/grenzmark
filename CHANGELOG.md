@@ -1,6 +1,6 @@
 # Versionsstände
 
-## 0.0.3-dev — Entwicklungsstand (2026-12-04)
+## v0.0.3 — Alpha (2026-12-04)
 
 - Fehlende UI-Rangabzeichen und bestehende Rang-Sprites 1–4 in Blau/Rot ins
   Repository aufgenommen; verhindert Ersatzflächen im Wachhaus-UI.
@@ -25,6 +25,8 @@
 - Höhen und Terrain werden auf größeren Karten parallel berechnet. Große
   Gebietsgrenzen werden auch während der Partie parallel vorbereitet.
 - Der Hafenmarker der Bauhilfe und der Mausvorschau ist goldfarben.
+- Fortschrittsanzeige beim Erstellen einer Karte und beim Laden eines Spielstands.
+  Die Karte wird im Hintergrund berechnet, während der Balken sichtbar bleibt.
 
 ## v0.0.1 — Alpha (2026-12-01)
 

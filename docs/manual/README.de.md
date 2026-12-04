@@ -2,7 +2,7 @@
 
 [English](README.md) · **Deutsch**
 
-Dokumentierter Stand: 0.0.3-dev, 2026-12-04. Entwicklungsstand, kein veröffentlichter Release. Der Download v0.0.1 enthält weder die hier beschriebene Sprachwahl noch die Speicherabfrage beim Verlassen.
+Dokumentierter Stand: v0.0.3 Alpha, 2026-12-04.
 
 ## Inhalt
 
@@ -20,7 +20,7 @@ Dokumentierter Stand: 0.0.3-dev, 2026-12-04. Entwicklungsstand, kein veröffentl
 Du verwaltest Gebäude und Transportwege. Arbeiter gehen automatisch zum Arbeitsplatz und führen ihre Aufgaben aus; einzelne Laufbefehle sind nicht nötig.
 
 1. Neues Spiel wählen. Kartengröße, Typ und Gegner einstellen. Zum Einstieg eignet sich eine flache Karte ohne Gegner. Der teilbare Welt-Seed beschreibt die erzeugte Welt; DEVMAP ist eine besondere Testkarte.
-2. Spiel starten. Das Hauptquartier (HQ) enthält anfängliche Waren, Arbeiter und Soldaten. Wenn Arbeiter und Träger ausrücken, laufen sie durch die HQ-Tür zur Flagge. H zentriert die Kamera auf dem HQ. Rechts/Mitte ziehen verschiebt die Karte, das Mausrad zoomt.
+2. Spiel starten. Der Ladebalken zeigt, welcher Schritt der Kartenerstellung gerade läuft. Das Hauptquartier (HQ) enthält anfängliche Waren, Arbeiter und Soldaten. Wenn Arbeiter und Träger ausrücken, laufen sie durch die HQ-Tür zur Flagge. H zentriert die Kamera auf dem HQ. Rechts/Mitte ziehen verschiebt die Karte, das Mausrad zoomt.
 3. Leertaste drücken oder die Bauhilfe unten wählen. Marker zeigen Plätze für Flaggen, kleine/mittlere/große Gebäude, Minen und Häfen. Den goldfarbenen Hafenmarker erkennst du am Steg und Anker. Bei ruhender Kamera bereitet das Spiel die Marker vor. Weit herausgezoomt zeigt es die Bauhilfe nur rund um die Bildschirmmitte. Schwenke zur gewünschten Stelle oder zoome näher heran, um dort mehr zu sehen. Bauen erfordert eigenes Gebiet; ein Grenzknoten allein reicht nicht aus.
 4. Einen geeigneten Bauplatz anklicken: Das Baufenster filtert passende Gebäude. Mit Holzfäller nahe Bäumen und Sägewerk beginnen. Tooltips zeigen Baukosten und Ein-/Ausgangswaren. Genug Bretter und Steine für diese Versorgungskette zurückhalten.
 5. Jedes Gebäude erhält eine Eingangsflagge. Diese anklicken, Weg bauen wählen und eine mit dem HQ verbundene Flagge anklicken. Das Spiel sucht einen Weg; belegtes oder ungeeignetes Gelände kann die Verbindung verhindern.
@@ -29,13 +29,15 @@ Du verwaltest Gebäude und Transportwege. Arbeiter gehen automatisch zum Arbeits
 
 ![Bauarbeiter zwischen Flagge und Tür des Hauptquartiers](hq-door.png)
 
+![Ladebalken während der Kartenerstellung](ladeanzeige-de.png)
+
 ![Bauarbeiter auf dem Weg von der Flagge zur Baustelle](site-builder.png)
 
 ![Müller auf dem Weg von der Flagge zum Mühleneingang](site-miller.png)
 
 ![Bauplatzmarker erscheinen bei maximaler Zoomdistanz zuerst in der Mitte einer flachen Testkarte](bauhilfe-fokus.png)
 
-![Goldfarbener Hafenmarker am Ufer neben den übrigen Bauplatzsymbolen](bauhilfe-hafen.png)
+![Goldfarbener Hafenmarker neben den übrigen Bauplatzsymbolen auf einem von Hand gesetzten Testufer](bauhilfe-hafen.png)
 
 ## 2. Straßen, Arbeiter und Waren
 

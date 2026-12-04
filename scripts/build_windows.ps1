@@ -33,6 +33,7 @@ Invoke-GodotStep 'tests.log' @('--headless', '--path', $repoRoot, '--script', 'r
 Get-Content -LiteralPath (Join-Path $buildRoot 'tests.log') -Tail 1
 Invoke-GodotStep 'localization.log' @('--headless', '--path', $repoRoot, '--script', 'res://tests/test_localization.gd')
 Invoke-GodotStep 'ui-tests.log' @('--headless', '--path', $repoRoot, '--script', 'res://tests/test_ui_languages.gd')
+Invoke-GodotStep 'loading.log' @('--headless', '--path', $repoRoot, '--script', 'res://tests/test_loading.gd')
 Invoke-GodotStep 'build-spots.log' @('--headless', '--path', $repoRoot, '--script', 'res://tests/bench_buildspots.gd')
 Invoke-GodotStep 'licenses.log' @('--headless', '--path', $repoRoot, '--script', 'res://scripts/export_licenses.gd', '--', (Join-Path $packageDir 'GODOT-LICENSES.txt'))
 Invoke-GodotStep 'export.log' @('--headless', '--path', $repoRoot, '--export-release', 'Windows Desktop', (Join-Path $packageDir 'Grenzmark.exe'))
@@ -47,6 +48,7 @@ Quellstand: $sourceCommit
 ZIP komplett entpacken, dann Grenzmark.exe starten.
 Grenzmark.pck muss neben der EXE bleiben. Godot muss nicht installiert werden.
 Speichern: F2 (schnell), F5 (Dialog); Laden: F3/F9.
+Escape öffnet das Spielmenü. Die Ladeanzeige meldet den Fortschritt beim Kartenstart.
 Beim Verlassen einer geänderten Partie können Sie speichern, verwerfen oder abbrechen.
 
 Feedback mit Version, Welt-Code/Seed und Reproduktionsschritten:

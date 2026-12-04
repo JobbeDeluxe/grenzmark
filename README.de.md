@@ -2,7 +2,7 @@
 
 [English](README.md) · **Deutsch**
 
-**Aktuelle Testversion: v0.0.1 Alpha** — [Windows-Download und Versionshinweise](https://github.com/JobbeDeluxe/grenzmark/releases/tag/v0.0.1).
+**Aktuelle Testversion: v0.0.3 Alpha** — [Windows-Download und Versionshinweise](https://github.com/JobbeDeluxe/grenzmark/releases/tag/v0.0.3).
 ZIP vollständig entpacken und `Grenzmark.exe` starten. Ein Godot-Editor ist dafür
 nicht erforderlich. Änderungen: [CHANGELOG.md](CHANGELOG.md).
 
@@ -78,9 +78,8 @@ Godot-Darstellung.
 Details und offene Punkte stehen in [ROADMAP.md](ROADMAP.md). Bekannte Fehler
 stehen in [KNOWN_BUGS.txt](KNOWN_BUGS.txt).
 
-**Sprache:** Der Entwicklungsstand **0.0.3-dev** unterstützt Deutsch und Englisch,
-umschaltbar in den Einstellungen und nach Neustart gespeichert. Der veröffentlichte
-Download v0.0.1 bleibt deutsch. Das [Spielerhandbuch](docs/manual/README.de.md)
+**Sprache:** **v0.0.3** unterstützt Deutsch und Englisch. Die Sprache lässt sich in
+den Einstellungen wechseln und bleibt nach Neustart erhalten. Das [Spielerhandbuch](docs/manual/README.de.md)
 erklärt die aktuelle Steuerung, Menüs und Spielmechanik.
 
 ## Noch offen

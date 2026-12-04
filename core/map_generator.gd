@@ -94,8 +94,10 @@ const MOUNTAIN_ROUGHNESS := 9.0   # Zerklüftung der Gipfel (feines Detail)
 
 ## Erzeugt eine MapData mit Höhen und Terrain.
 static func generate(width: int, height: int, seed: int = 12345, options: Dictionary = {},
-		parallel := true) -> MapData:
+		parallel := true, progress := Callable()) -> MapData:
 	var map := MapData.new(width, height)
+	if progress.is_valid():
+		progress.call(5, "Gelände wird berechnet")
 
 	var map_type := String(options.get("map_type", DEFAULT_MAP_TYPE)).to_lower()
 	var height_rows := _height_rows.bind(width, height, seed, map_type == "insel")
@@ -103,6 +105,8 @@ static func generate(width: int, height: int, seed: int = 12345, options: Dictio
 	for band in ParallelBands.run(height, width * height, height_rows, parallel):
 		heights.append_array(band)
 	map.heights = heights
+	if progress.is_valid():
+		progress.call(20, "Gewässer und Ufer werden geformt")
 
 	# Kartentyp (#27): Höhen vor der Klassifizierung anpassen. "flach" lässt sie wie sie
 	# sind; "insel" senkt Bereiche mit niedriger Kontinentmaske unter den Meeresspiegel
@@ -118,6 +122,8 @@ static func generate(width: int, height: int, seed: int = 12345, options: Dictio
 	# Ufer-Abflachung (#58): alle Gewässer bekommen sanfte, bebaubare Ufer (kein Steilloch),
 	# damit Hafen/Werft am Wasser möglich sind. Muss VOR der Terrain-Klassifizierung laufen.
 	_smooth_water_banks(map)
+	if progress.is_valid():
+		progress.call(45, "Gelände wird berechnet")
 
 	# Feuchtigkeits-Maske: niedrige, feuchte Flächen werden Sumpf (nicht bebaubar).
 	var wet := FastNoiseLite.new()
@@ -139,6 +145,8 @@ static func generate(width: int, height: int, seed: int = 12345, options: Dictio
 	# gemalten Dreiecken geprüft wird (das Knoten-Raster vor dem Malen weicht am Rand ab).
 	# water_region_size bleibt gültig — Wasserknoten ändern sich beim Malen nicht.
 	_mark_harbor_points(map, node_terrain, water_region_size)
+	if progress.is_valid():
+		progress.call(70, "Rohstoffe und Bäume werden verteilt")
 
 	_scatter_objects(map, seed, options)
 	seed_coastal_fish(map)
