@@ -18,6 +18,9 @@ const HEIGHT_PER_LEVEL := 4.0 # Pixel, um die ein Höhenpunkt nach oben rückt
 # Die 6 Richtungen. Reihenfolge im Uhrzeigersinn ab Osten.
 enum { E, NE, NW, W, SW, SE }
 const DIR_COUNT := 6
+# Nachbarabstände je Zeilenparität in DIRS-Reihenfolge für dichte Rasterläufe.
+const ROW_NEIGHBOR_X := [[1, 0, -1, -1, -1, 0], [1, 1, 0, -1, 0, 1]]
+const ROW_NEIGHBOR_Y := [0, -1, -1, 0, 1, 1]
 const DIRS := [E, NE, NW, W, SW, SE]
 
 # Die zwei Dreiecke, die ein Knoten besitzt.

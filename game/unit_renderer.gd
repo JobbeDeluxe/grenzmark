@@ -781,7 +781,7 @@ func _is_harbor_build_spot(x: int, y: int) -> bool:
 
 
 func _draw_hover_build_marker(p: Vector2, bq: int, road_flag := false, harbor := false) -> void:
-	var col := Color(0.35, 0.78, 1.0) if harbor else _bq_color(bq)
+	var col := GameTheme.HARBOR_SPOT_GOLD if harbor else _bq_color(bq)
 	if bq < WorldState.BQ_FLAG:
 		draw_circle(p, 4.0, Color(0.6, 0.6, 0.6, 0.55))
 		return

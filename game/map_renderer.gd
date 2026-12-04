@@ -572,7 +572,7 @@ func _draw_ore_hint(p: Vector2, kind: int) -> void:
 ## (Leertaste) auf einem baubaren Hafenpunkt im eigenen Gebiet — kein Dauer-Marker mehr.
 ## Klick darauf öffnet das Hafen-Baufenster (siehe _handle_build_spot_click).
 func _draw_build_spot_harbor(p: Vector2) -> void:
-	var col := Color(0.35, 0.78, 1.0)   # Wasserblau, hebt sich von den Wiesen-Symbolen ab
+	var col := GameTheme.HARBOR_SPOT_GOLD
 	if _draw_build_spot_texture(p, "harbor"):
 		return
 	# Burg-Rahmen
@@ -748,23 +748,10 @@ func _fill_owned_tri(x: int, y: int, kind: int, owned: Dictionary, col: Color) -
 func _draw_border() -> void:
 	if _border_revision != state.territory_revision:
 		_border_revision = state.territory_revision
-		_player_border = _collect_border_nodes(state.territory)
-		_enemy_border = _collect_border_nodes(state.enemy_territory)
+		_player_border = state.territory_border_nodes(state.territory)
+		_enemy_border = state.territory_border_nodes(state.enemy_territory)
 	_border_stones(_player_border, GameTheme.border_color(), 0)
 	_border_stones(_enemy_border, GameTheme.enemy_border_color(), 1)
-
-
-func _collect_border_nodes(owned: Dictionary) -> PackedInt32Array:
-	var border := PackedInt32Array()
-	for i in owned:
-		var x := int(i) % state.map.width
-		var y := int(i) / state.map.width
-		for dir in Grid.DIRS:
-			var nb := Grid.neighbor(x, y, dir)
-			if not state.map.in_bounds(nb.x, nb.y) or not owned.has(state.map.idx(nb.x, nb.y)):
-				border.append(i)
-				break
-	return border
 
 
 func _border_stones(border: PackedInt32Array, col: Color, owner: int) -> void:

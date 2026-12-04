@@ -24,6 +24,11 @@ gewollt und Teil des Experiments. Die Entwicklung wird teils live gestreamt:
   UI/Render ruft nur `core/` auf, nie umgekehrt.
 - **Determinismus:** keine ungeseedete Zufälligkeit in `core/`; feste 30-Hz-Ticks.
   Voraussetzung für späteren Lockstep-Multiplayer.
+- **Mehrkernarbeit:** Teure, voneinander unabhängige Datenberechnungen nach
+  Messung über `core/parallel_bands.gd` verteilen. Worker lesen feste Eingaben
+  und geben eigene Ergebnisse zurück. Diese in Indexreihenfolge übernehmen.
+  Szenenbaum, Renderaufrufe und abhängige Änderungen der Simulation bleiben
+  auf dem Hauptthread. Für neue parallele Stufen Ergebnisgleichheit prüfen.
 - **Gitter:** versetztes Dreiecks-/Hex-Gitter, 6 Nachbarn pro Knoten, 2 Terrain-
   Dreiecke pro Knoten. Flaggen/Straßen/Bauplätze bauen darauf auf.
 - **Plan & Stand:** siehe [`ROADMAP.md`](ROADMAP.md) (Stufenplan + Lücken zu den

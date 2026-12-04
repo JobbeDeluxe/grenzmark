@@ -14,6 +14,7 @@ func _initialize() -> void:
 	_test_neighbors()
 	_test_triangles_around()
 	_test_map_generation()
+	_test_parallel_world_data()
 	_test_seed_hash()
 	_test_world_code()
 	_test_map_types()
@@ -135,6 +136,24 @@ func _test_triangles_around() -> void:
 		var corners := Grid.triangle_corners(tri.pos.x, tri.pos.y, tri.kind)
 		_check(corners.has(Vector2i(x, y)),
 			"Dreieck %s enthält Knoten (%d,%d)" % [tri, x, y])
+
+
+func _test_parallel_world_data() -> void:
+	var options := {map_type = "fluss"}
+	var serial := MapGenerator.generate(65, 67, 777, options, false)
+	var threaded := MapGenerator.generate(65, 67, 777, options)
+	_check(serial.heights == threaded.heights and serial.terr_r == threaded.terr_r and serial.terr_d == threaded.terr_d,
+		"Kartenerzeugung: Höhen und Dreiecke sind mit und ohne Worker identisch")
+	_check(serial.objects == threaded.objects and serial.harbor_points == threaded.harbor_points
+		and serial.ore_deposit_kind == threaded.ore_deposit_kind and serial.fish_stock == threaded.fish_stock,
+		"Kartenerzeugung: Objekte, Häfen, Erze und Fische sind mit und ohne Worker identisch")
+	var state := WorldState.new(threaded)
+	for i in threaded.width * threaded.height:
+		state.territory[i] = true
+	var border := state.territory_border_nodes(state.territory)
+	_check(border == state.territory_border_nodes(state.territory, false)
+		and border.size() == 2 * threaded.width + 2 * threaded.height - 4,
+		"Gebietsgrenze: parallele Liste enthält dieselben Randknoten in gleicher Reihenfolge")
 
 
 func _test_map_generation() -> void:
