@@ -118,7 +118,8 @@ Die Leertaste zeigt nur Plätze, die **tatsächlich im eigenen Gebiet gebaut**
 werden können. Nicht baubare Knoten bleiben leer. Die Symbole sind austauschbare
 PNG-Sprites mit Transparenz und weichem Schlagschatten:
 - `castle.png`, `house.png`, `hut.png`, `mine.png`
-- `harbor.png` für baubare Hafenpunkte an der Küste
+- `harbor.png` für baubare Hafenpunkte an der Küste, im warmen Goldton der
+  übrigen Gebäudemarker, mit einem deutlich lesbaren Hafenmotiv
 - `flag.png` für reine Flaggenplätze
 - `road_flag.png` für Flagge-auf-Straße / Straßen teilen
 

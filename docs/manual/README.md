@@ -21,7 +21,7 @@ You manage buildings and transport routes. Workers automatically travel to workp
 
 1. Choose New game. Set map size, type and opponents. A flat map without opponents is a useful starting point. The shareable world seed describes the generated world; DEVMAP is a special test map.
 2. Start the game. Your headquarters (HQ) contains initial goods, workers and soldiers. Workers and carriers leaving the HQ walk through its door to the flag. H centers the camera on the HQ. Drag with the right or middle mouse button to pan, and use the wheel to zoom.
-3. Press Space or select the building-site toggle on the bottom bar. Markers identify flag, small/medium/large building, mine and harbor sites. The game prepares markers while the camera is still. Far out, markers appear only around the screen center. Pan to the area of interest or zoom in to see more detail. Building requires your territory; a border tile alone is insufficient.
+3. Press Space or select the building-site toggle on the bottom bar. Markers identify flag, small/medium/large building, mine and harbor sites. Look for the dock and anchor on the gold harbor marker. The game prepares markers while the camera is still. Far out, markers appear only around the screen center. Pan to the area of interest or zoom in to see more detail. Building requires your territory; a border tile alone is insufficient.
 4. Click a suitable site to open the filtered build menu. Start with a woodcutter near trees and a sawmill. Tooltips show construction costs and production inputs/outputs. Reserve enough boards and stone to finish this supply chain.
 5. Each building receives an entrance flag. Click it, choose Build road and click a flag connected to HQ. The game finds a route; blocked or unsuitable terrain can prevent a connection.
 6. Wait for materials and workers. On uneven ground at larger sites, the leveler arrives first with a shovel. The builder then goes to work with a hammer. Both walk from the flag to the work site and back to the flag when their work is done. A production worker, such as a miller, walks from the flag to the building entrance before taking up the job. Click the building to inspect its status, delivered materials and warnings.
@@ -34,6 +34,8 @@ You manage buildings and transport routes. Workers automatically travel to workp
 ![Miller on the path from the flag to the mill entrance](site-miller.png)
 
 ![Building-site markers appear in the center first on a flat test map at minimum zoom](bauhilfe-fokus.png)
+
+![Gold harbor marker on the shore beside the other building-site markers](bauhilfe-hafen.png)
 
 ## 2. Roads, workers and goods
 

@@ -22,6 +22,9 @@
 - Weit herausgezoomt zeigt die Bauhilfe einen begrenzten mittleren Bereich.
   Marker prüfen bei Verdeckung nur noch nahe Bäume (#72).
 - Escape öffnet ein Spielmenü mit Pause, Speichern, Laden und Beenden.
+- Höhen und Terrain werden auf größeren Karten parallel berechnet. Große
+  Gebietsgrenzen werden auch während der Partie parallel vorbereitet.
+- Der Hafenmarker der Bauhilfe und der Mausvorschau ist goldfarben.
 
 ## v0.0.1 — Alpha (2026-12-01)
 

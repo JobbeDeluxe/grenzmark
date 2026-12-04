@@ -314,6 +314,37 @@ func in_owner_territory(owner: int, x: int, y: int) -> bool:
 	return owner_territory(owner).has(map.idx(x, y))
 
 
+## Grenzknoten fürs Rendering. Bereiche lesen die Besitzkarte und liefern eigene Listen.
+func territory_border_nodes(owned: Dictionary, parallel := true) -> PackedInt32Array:
+	var result := PackedInt32Array()
+	var indices := PackedInt32Array(owned.keys())
+	var owned_cells := PackedByteArray()
+	owned_cells.resize(map.width * map.height)
+	for i in indices:
+		owned_cells[i] = 1
+	var build := _border_nodes_range.bind(indices, owned_cells, map.width, map.height)
+	for band in ParallelBands.run(indices.size(), indices.size(), build, parallel):
+		result.append_array(band)
+	return result
+
+
+static func _border_nodes_range(first: int, end: int, indices: PackedInt32Array, owned: PackedByteArray,
+		width: int, height: int) -> PackedInt32Array:
+	var border := PackedInt32Array()
+	var local := owned.duplicate()
+	for i in indices.slice(first, end):
+		var x := i % width
+		var y := i / width
+		var dx: Array = Grid.ROW_NEIGHBOR_X[y & 1]
+		for dir in Grid.DIR_COUNT:
+			var nx := x + int(dx[dir])
+			var ny := y + int(Grid.ROW_NEIGHBOR_Y[dir])
+			if nx < 0 or ny < 0 or nx >= width or ny >= height or local[ny * width + nx] == 0:
+				border.append(i)
+				break
+	return border
+
+
 func is_territory_border_node_for(owner: int, x: int, y: int) -> bool:
 	var area := owner_territory(owner)
 	if area.is_empty() or not map.in_bounds(x, y) or not in_owner_territory(owner, x, y):

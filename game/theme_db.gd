@@ -215,6 +215,9 @@ static func road_texture(terrain := -1, level := WorldState.ROAD_DIRT) -> Textur
 	return _tex("res://assets/roads/road.png")
 
 
+const HARBOR_SPOT_GOLD := Color(1.0, 0.73, 0.22)
+
+
 ## assets/ui/build_spots/<kind>.png (castle/house/hut/mine/harbor/flag/road_flag/blocked).
 static func build_spot_texture(kind: String) -> Texture2D:
 	return _tex("res://assets/ui/build_spots/%s.png" % kind)

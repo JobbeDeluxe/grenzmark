@@ -93,9 +93,61 @@ const MOUNTAIN_PEAK_AMP := 65.0   # max. Gipfelanhebung über dem Grundland
 const MOUNTAIN_ROUGHNESS := 9.0   # Zerklüftung der Gipfel (feines Detail)
 
 ## Erzeugt eine MapData mit Höhen und Terrain.
-static func generate(width: int, height: int, seed: int = 12345, options: Dictionary = {}) -> MapData:
+static func generate(width: int, height: int, seed: int = 12345, options: Dictionary = {},
+		parallel := true) -> MapData:
 	var map := MapData.new(width, height)
 
+	var map_type := String(options.get("map_type", DEFAULT_MAP_TYPE)).to_lower()
+	var height_rows := _height_rows.bind(width, height, seed, map_type == "insel")
+	var heights := PackedByteArray()
+	for band in ParallelBands.run(height, width * height, height_rows, parallel):
+		heights.append_array(band)
+	map.heights = heights
+
+	# Kartentyp (#27): Höhen vor der Klassifizierung anpassen. "flach" lässt sie wie sie
+	# sind; "insel" senkt Bereiche mit niedriger Kontinentmaske unter den Meeresspiegel
+	# (Archipel); "fluss" gräbt gewundene Wasserläufe ein.
+	if map_type == "insel":
+		_apply_island_mask(map, seed)
+	elif map_type == "fluss":
+		_carve_rivers(map, seed)
+
+	# Fisch-Teich (#59): garantiert Fischgründe, falls die Karte zu trocken geriet.
+	_ensure_fishing_water(map, seed)
+
+	# Ufer-Abflachung (#58): alle Gewässer bekommen sanfte, bebaubare Ufer (kein Steilloch),
+	# damit Hafen/Werft am Wasser möglich sind. Muss VOR der Terrain-Klassifizierung laufen.
+	_smooth_water_banks(map)
+
+	# Feuchtigkeits-Maske: niedrige, feuchte Flächen werden Sumpf (nicht bebaubar).
+	var wet := FastNoiseLite.new()
+	wet.noise_type = FastNoiseLite.TYPE_VALUE
+	wet.seed = seed + 11
+	wet.frequency = 0.05
+
+	# --- Terrain als S2-naehere Knoten-/Regionenmaske ableiten und dann mit
+	# Hex-Brushes auf Dreiecke malen. So entstehen Flaechen statt Zackenketten.
+	var node_terrain := _classify_node_terrain(map, parallel)
+	node_terrain = _smooth_node_terrain(map, node_terrain, 2, parallel)
+	var water_region_size := _water_region_sizes(map, node_terrain)
+	_apply_sand_patches(map, node_terrain, water_region_size, seed)
+	_apply_swamp(map, node_terrain, wet)
+	_seed_mountain_meadows(map, node_terrain, seed)
+	_paint_node_terrain(map, node_terrain, parallel)
+	_cleanup_terrain(map, parallel)
+	# Hafenpunkte (#46): NACH dem Malen/Aufräumen, damit die Baubarkeit an den final
+	# gemalten Dreiecken geprüft wird (das Knoten-Raster vor dem Malen weicht am Rand ab).
+	# water_region_size bleibt gültig — Wasserknoten ändern sich beim Malen nicht.
+	_mark_harbor_points(map, node_terrain, water_region_size)
+
+	_scatter_objects(map, seed, options)
+	seed_coastal_fish(map)
+	return map
+
+
+## Jede Zeilengruppe hat ihre eigenen, identisch konfigurierten Noise-Instanzen.
+static func _height_rows(first: int, end: int, width: int, height: int,
+		seed: int, island_shape: bool) -> PackedByteArray:
 	# --- Höhen: zwei Lagen Value-Noise, deterministisch ---
 	var noise := FastNoiseLite.new()
 	noise.noise_type = FastNoiseLite.TYPE_VALUE
@@ -133,12 +185,12 @@ static func generate(width: int, height: int, seed: int = 12345, options: Dictio
 	# globale Abfall ertränkte v. a. breite Karten (256x128 → ~83% Wasser → sah aus wie
 	# Inseln statt Flüsse). Pro Achse normiert (dx/cx, dy/cy), damit der Inselabfall vom
 	# Seitenverhältnis unabhängig ist; quadratische Inselkarten bleiben wie zuvor (cx==cy).
-	var map_type := String(options.get("map_type", DEFAULT_MAP_TYPE)).to_lower()
-	var island_shape := map_type == "insel"
 	var cx := width * 0.5
 	var cy := height * 0.5
 
-	for y in height:
+	var heights := PackedByteArray()
+	heights.resize((end - first) * width)
+	for y in range(first, end):
 		for x in width:
 			# Drei Oktaven mischen (Summe der Gewichte = 1 → unverändertes Höhenbudget):
 			# großräumige Form (0.06) + rollende Hügel (0.12) + feines Detail (0.18).
@@ -168,47 +220,9 @@ static func generate(width: int, height: int, seed: int = 12345, options: Dictio
 					# Kuppeln sind. Mit b skaliert → am Fuß sanft, oben schroff.
 					peak += (det_n - 0.5) * MOUNTAIN_ROUGHNESS * b
 					h += peak * falloff
-			map.set_height(x, y, maxi(0, int(round(h))))
+			heights[(y - first) * width + x] = clampi(int(round(h)), 0, 255)
 
-	# Kartentyp (#27): Höhen vor der Klassifizierung anpassen. "flach" lässt sie wie sie
-	# sind; "insel" senkt Bereiche mit niedriger Kontinentmaske unter den Meeresspiegel
-	# (Archipel); "fluss" gräbt gewundene Wasserläufe ein.
-	if map_type == "insel":
-		_apply_island_mask(map, seed)
-	elif map_type == "fluss":
-		_carve_rivers(map, seed)
-
-	# Fisch-Teich (#59): garantiert Fischgründe, falls die Karte zu trocken geriet.
-	_ensure_fishing_water(map, seed)
-
-	# Ufer-Abflachung (#58): alle Gewässer bekommen sanfte, bebaubare Ufer (kein Steilloch),
-	# damit Hafen/Werft am Wasser möglich sind. Muss VOR der Terrain-Klassifizierung laufen.
-	_smooth_water_banks(map)
-
-	# Feuchtigkeits-Maske: niedrige, feuchte Flächen werden Sumpf (nicht bebaubar).
-	var wet := FastNoiseLite.new()
-	wet.noise_type = FastNoiseLite.TYPE_VALUE
-	wet.seed = seed + 11
-	wet.frequency = 0.05
-
-	# --- Terrain als S2-naehere Knoten-/Regionenmaske ableiten und dann mit
-	# Hex-Brushes auf Dreiecke malen. So entstehen Flaechen statt Zackenketten.
-	var node_terrain := _classify_node_terrain(map)
-	_smooth_node_terrain(map, node_terrain, 2)
-	var water_region_size := _water_region_sizes(map, node_terrain)
-	_apply_sand_patches(map, node_terrain, water_region_size, seed)
-	_apply_swamp(map, node_terrain, wet)
-	_seed_mountain_meadows(map, node_terrain, seed)
-	_paint_node_terrain(map, node_terrain)
-	_cleanup_terrain(map)
-	# Hafenpunkte (#46): NACH dem Malen/Aufräumen, damit die Baubarkeit an den final
-	# gemalten Dreiecken geprüft wird (das Knoten-Raster vor dem Malen weicht am Rand ab).
-	# water_region_size bleibt gültig — Wasserknoten ändern sich beim Malen nicht.
-	_mark_harbor_points(map, node_terrain, water_region_size)
-
-	_scatter_objects(map, seed, options)
-	seed_coastal_fish(map)
-	return map
+	return heights
 
 
 ## Inselkarte (#27): senkt Flächen mit niedriger Kontinentmaske unter den Meeresspiegel,
@@ -643,12 +657,36 @@ static func _pick_ore_kind(gold_v: float, granite_v: float, vein_v: float,
 	return MapData.ORE_COAL if vein_v < ORE_COAL_IRON_SPLIT else MapData.ORE_IRON
 
 
-static func _classify_node_terrain(map: MapData) -> PackedByteArray:
+static func _classify_node_terrain(map: MapData, parallel := true) -> PackedByteArray:
+	var result := PackedByteArray()
+	for band in ParallelBands.run(map.height, map.width * map.height, _classify_rows.bind(map), parallel):
+		result.append_array(band)
+	return result
+
+
+static func _classify_rows(first: int, end: int, map: MapData) -> PackedByteArray:
+	var width := map.width
+	var height := map.height
+	var heights := map.heights.duplicate()
 	var out := PackedByteArray()
-	out.resize(map.width * map.height)
-	for y in map.height:
-		for x in map.width:
-			var h := _smoothed_node_height(map, x, y)
+	out.resize(width * (end - first))
+	for y in range(first, end):
+		var dx: Array = Grid.ROW_NEIGHBOR_X[y & 1]
+		for x in width:
+			var center := int(heights[y * width + x])
+			var sum := center * 2
+			var weight := 2
+			var slope := 0
+			for dir in Grid.DIR_COUNT:
+				var nx := x + int(dx[dir])
+				var ny := y + int(Grid.ROW_NEIGHBOR_Y[dir])
+				if nx < 0 or ny < 0 or nx >= width or ny >= height:
+					continue
+				var neighbor_height := int(heights[ny * width + nx])
+				sum += neighbor_height
+				weight += 1
+				slope = maxi(slope, absi(neighbor_height - center))
+			var h := float(sum) / float(weight)
 			var t: int
 			# Kein Sand-Höhenband mehr (#58): niedriges Land ist Wiese; Sand entsteht
 			# nur noch fleckenweise (_apply_sand_patches: Strandflecken + Wüste).
@@ -665,9 +703,9 @@ static func _classify_node_terrain(map: MapData) -> PackedByteArray:
 			# Flaggenqualität zurück. Damit die Grafik nicht "Wiese" auf einer
 			# Felswand verspricht, malen wir solche Knoten als Berg.
 			if t == Terrain.MEADOW and h >= STEEP_MEADOW_MOUNTAIN_MIN_HEIGHT \
-					and map.max_slope(x, y) >= STEEP_MEADOW_MOUNTAIN_SLOPE:
+					and slope >= STEEP_MEADOW_MOUNTAIN_SLOPE:
 				t = Terrain.MOUNTAIN
-			out[map.idx(x, y)] = t
+			out[(y - first) * width + x] = t
 	return out
 
 
@@ -709,33 +747,53 @@ static func _water_within_radius(map: MapData, terrain: PackedByteArray,
 	return false
 
 
-static func _smooth_node_terrain(map: MapData, terrain: PackedByteArray, passes: int) -> void:
+static func _smooth_node_terrain(map: MapData, terrain: PackedByteArray, passes: int,
+		parallel := true) -> PackedByteArray:
 	for pass_i in passes:
-		var next := terrain.duplicate()
-		for y in map.height:
-			for x in map.width:
-				var current := int(terrain[map.idx(x, y)])
-				if current == Terrain.WATER or current == Terrain.SNOW:
+		var next := PackedByteArray()
+		for band in ParallelBands.run(map.height, terrain.size(), _smooth_rows.bind(map, terrain), parallel):
+			next.append_array(band)
+		terrain = next
+	return terrain
+
+
+static func _smooth_rows(first: int, end: int, map: MapData, terrain: PackedByteArray) -> PackedByteArray:
+	var width := map.width
+	var height := map.height
+	var local := terrain.duplicate()
+	var next := local.slice(first * width, end * width)
+	var counts := PackedByteArray()
+	counts.resize(Terrain.COUNT)
+	var order: Array[int] = []
+	for y in range(first, end):
+		var dx: Array = Grid.ROW_NEIGHBOR_X[y & 1]
+		for x in width:
+			var current := int(local[y * width + x])
+			if current == Terrain.WATER or current == Terrain.SNOW:
+				continue
+			counts.fill(0)
+			order.clear()
+			order.append(current)
+			counts[current] = 2
+			for dir in Grid.DIR_COUNT:
+				var nx := x + int(dx[dir])
+				var ny := y + int(Grid.ROW_NEIGHBOR_Y[dir])
+				if nx < 0 or ny < 0 or nx >= width or ny >= height:
 					continue
-				var counts := {}
-				counts[current] = 2
-				for dir in Grid.DIRS:
-					var n := map.neighbor(x, y, dir)
-					if n.x < 0:
-						continue
-					var nt := int(terrain[map.idx(n.x, n.y)])
-					counts[nt] = int(counts.get(nt, 0)) + 1
-				var best := current
-				var best_count := int(counts[current])
-				for t in counts:
-					var c := int(counts[t])
-					if c > best_count:
-						best = int(t)
-						best_count = c
-				if best != current and best_count >= 4:
-					next[map.idx(x, y)] = best
-		for i in terrain.size():
-			terrain[i] = next[i]
+				var nt := int(local[ny * width + nx])
+				if counts[nt] == 0:
+					order.append(nt)
+				counts[nt] += 1
+			var best := current
+			var best_count := int(counts[current])
+			for t in order:
+				var c := int(counts[t])
+				if c > best_count:
+					best = int(t)
+					best_count = c
+			if best != current and best_count >= 4:
+				next[(y - first) * width + x] = best
+	return next
 
 
 ## Sand fleckenweise statt flächig (#58, wie vom Spieler gewünscht): KEIN durchgehender
@@ -958,18 +1016,51 @@ static func _mountain_meadow_height(map: MapData, center: Vector2i, radius: int)
 	return clampi(avg, int(H_MEADOW_MAX) + 2, int(H_MOUNTAIN_MAX) - 2)
 
 
-static func _paint_node_terrain(map: MapData, terrain: PackedByteArray) -> void:
-	for y in map.height:
-		for x in map.width:
-			var t := int(terrain[map.idx(x, y)])
-			map.set_tri(Vector2i(x, y), Grid.TRI_R, t)
-			map.set_tri(Vector2i(x, y), Grid.TRI_D, t)
-	for t in [Terrain.MEADOW, Terrain.SWAMP, Terrain.MOUNTAIN, Terrain.MOUNTAIN_MEADOW,
-			Terrain.SNOW, Terrain.SAND, Terrain.WATER]:
-		for y in map.height:
-			for x in map.width:
-				if int(terrain[map.idx(x, y)]) == t:
-					_paint_hex_terrain(map, Vector2i(x, y), t)
+# Beim Malen gewinnt der letzte Hex-Pinsel unter den Eckknoten eines Dreiecks.
+const PAINT_ORDER := [Terrain.MEADOW, Terrain.SWAMP, Terrain.MOUNTAIN,
+	Terrain.MOUNTAIN_MEADOW, Terrain.SNOW, Terrain.SAND, Terrain.WATER]
+
+
+static func _paint_node_terrain(map: MapData, terrain: PackedByteArray, parallel := true) -> void:
+	var priority := PackedByteArray()
+	priority.resize(terrain.size())
+	for i in terrain.size():
+		priority[i] = PAINT_ORDER.find(terrain[i])
+	var bands := ParallelBands.run(map.height, terrain.size(), _paint_rows.bind(map, priority), parallel)
+	_install_triangle_bands(map, bands)
+
+
+static func _paint_rows(first: int, end: int, map: MapData, priority: PackedByteArray) -> Array:
+	var width := map.width
+	var height := map.height
+	var local := priority.duplicate()
+	var right := PackedByteArray()
+	var down := PackedByteArray()
+	right.resize((end - first) * width)
+	down.resize(right.size())
+	for y in range(first, end):
+		var odd := y & 1
+		for x in width:
+			var source := y * width + x
+			var i := x + (y - first) * width
+			var center := int(local[source])
+			var se := int(local[source + width + odd]) if y + 1 < height and x + odd < width else -1
+			var shared := maxi(center, se)
+			var east := int(local[source + 1]) if x + 1 < width else -1
+			var sw := int(local[source + width + odd - 1]) if y + 1 < height and x + odd > 0 else -1
+			right[i] = PAINT_ORDER[maxi(shared, east)]
+			down[i] = PAINT_ORDER[maxi(shared, sw)]
+	return [right, down]
+
+
+static func _install_triangle_bands(map: MapData, bands: Array) -> void:
+	var right := PackedByteArray()
+	var down := PackedByteArray()
+	for band in bands:
+		right.append_array(band[0])
+		down.append_array(band[1])
+	map.terr_r = right
+	map.terr_d = down
 
 
 static func paint_hex_terrain(map: MapData, center: Vector2i, terrain: int,
@@ -1042,49 +1133,45 @@ static func _smoothed_node_height(map: MapData, x: int, y: int) -> float:
 
 
 ## Entfernt isolierte Einzel-Dreiecke und kurze Zacken an Terrain-Grenzen.
-static func _cleanup_terrain(map: MapData) -> void:
+static func _cleanup_terrain(map: MapData, parallel := true) -> void:
 	for pass_i in TERRAIN_CLEANUP_PASSES:
-		var next_r := map.terr_r.duplicate()
-		var next_d := map.terr_d.duplicate()
-		for y in map.height:
-			for x in map.width:
-				_cleanup_one_tri(map, x, y, Grid.TRI_R, next_r, next_d)
-				_cleanup_one_tri(map, x, y, Grid.TRI_D, next_r, next_d)
-		map.terr_r = next_r
-		map.terr_d = next_d
+		var bands := ParallelBands.run(map.height, map.width * map.height, _cleanup_rows.bind(map), parallel)
+		_install_triangle_bands(map, bands)
 
 
-static func _cleanup_one_tri(map: MapData, x: int, y: int, kind: int,
-		next_r: PackedByteArray, next_d: PackedByteArray) -> void:
-	var current := map.get_tri(Vector2i(x, y), kind)
+static func _cleanup_rows(first: int, end: int, map: MapData) -> Array:
+	var width := map.width
+	var height := map.height
+	var source_r := map.terr_r.duplicate()
+	var source_d := map.terr_d.duplicate()
+	var right := PackedByteArray()
+	var down := PackedByteArray()
+	right.resize((end - first) * width)
+	down.resize(right.size())
+	for y in range(first, end):
+		var odd := y & 1
+		for x in width:
+			var source := y * width + x
+			var i := x + (y - first) * width
+			# Die drei Kantennachbarn stehen im versetzten Gitter fest. An der
+			# Kartengrenze zählen ungültige Knoten weiterhin als Wasser.
+			var r := int(source_r[source])
+			var d := int(source_d[source])
+			var east := int(source_d[source + 1]) if x + 1 < width else Terrain.WATER
+			var ne := int(source_d[source - width + odd]) if y > 0 and x + odd < width else Terrain.WATER
+			var west := int(source_r[source - 1]) if x > 0 else Terrain.WATER
+			var sw := int(source_r[source + width + odd - 1]) if y + 1 < height and x + odd > 0 else Terrain.WATER
+			right[i] = _cleanup_majority(r, d, east, ne)
+			down[i] = _cleanup_majority(d, r, west, sw)
+	return [right, down]
+
+
+static func _cleanup_majority(current: int, a: int, b: int, c: int) -> int:
 	if current == Terrain.SWAMP:
-		return
-	var counts := {}
-	var same := 0
-	var total := 0
-	for nb in Grid.tri_edge_neighbors(x, y, kind):
-		var nt := map.get_tri(nb.pos, int(nb.kind))
-		counts[nt] = int(counts.get(nt, 0)) + 1
-		if nt == current:
-			same += 1
-		total += 1
-	if total < 3:
-		return
-	var majority := current
-	var majority_count := 0
-	for t in counts:
-		var c := int(counts[t])
-		if c > majority_count:
-			majority = int(t)
-			majority_count = c
-	if majority == current or majority_count < 2:
-		return
-	if same == 0 or (same == 1 and majority_count == 2):
-		var i := map.idx(x, y)
-		if kind == Grid.TRI_R:
-			next_r[i] = majority
-		else:
-			next_d[i] = majority
+		return current
+	if a == b or a == c:
+		return a
+	return b if b == c else current
 
 
 static func _place_stone_clusters(map: MapData, rng: RandomNumberGenerator,
