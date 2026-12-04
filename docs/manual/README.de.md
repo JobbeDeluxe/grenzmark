@@ -24,10 +24,14 @@ Du verwaltest Gebäude und Transportwege. Arbeiter gehen automatisch zum Arbeits
 3. Leertaste drücken oder die Bauhilfe unten wählen. Marker zeigen Plätze für Flaggen, kleine/mittlere/große Gebäude, Minen und Häfen. Bauen erfordert eigenes Gebiet; ein Grenzknoten allein reicht nicht aus.
 4. Einen geeigneten Bauplatz anklicken: Das Baufenster filtert passende Gebäude. Mit Holzfäller nahe Bäumen und Sägewerk beginnen. Tooltips zeigen Baukosten und Ein-/Ausgangswaren. Genug Bretter und Steine für diese Versorgungskette zurückhalten.
 5. Jedes Gebäude erhält eine Eingangsflagge. Diese anklicken, Weg bauen wählen und eine mit dem HQ verbundene Flagge anklicken. Das Spiel sucht einen Weg; belegtes oder ungeeignetes Gelände kann die Verbindung verhindern.
-6. Auf Materialien und Arbeiter warten. Auf unebenem Gelände kommt bei größeren Bauplätzen zuerst der Planierer mit der Schaufel. Danach baut der Bauarbeiter mit dem Hammer. Ein Gebäudeklick zeigt Status, gelieferte Baustoffe und Warnungen.
+6. Auf Materialien und Arbeiter warten. Auf unebenem Gelände kommt bei größeren Bauplätzen zuerst der Planierer mit der Schaufel. Danach baut der Bauarbeiter mit dem Hammer. Beide laufen von der Flagge zur Arbeitsstelle und nach getaner Arbeit zurück zur Flagge. Produktionsarbeiter wie der Müller laufen von der Flagge bis zum Gebäudeeingang, bevor sie ihre Arbeit aufnehmen. Ein Gebäudeklick zeigt Status, gelieferte Baustoffe und Warnungen.
 7. Förster für neue Bäume, Steinbruch nahe Steinen und Nahrung ergänzen. Schrittweise erweitern: Gleichzeitige Baustellen konkurrieren um Material.
 
 ![Bauarbeiter zwischen Flagge und Tür des Hauptquartiers](hq-door.png)
+
+![Bauarbeiter auf dem Weg von der Flagge zur Baustelle](site-builder.png)
+
+![Müller auf dem Weg von der Flagge zum Mühleneingang](site-miller.png)
 
 ## 2. Straßen, Arbeiter und Waren
 

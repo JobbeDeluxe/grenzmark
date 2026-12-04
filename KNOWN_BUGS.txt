@@ -8,9 +8,14 @@ Status: OFFEN | IN ARBEIT | BEHOBEN
   Beim Schwenken bleiben überlappende Blöcke im Cache. Im Spiel prüfen:
   Leertaste einschalten, bei großem Reich schwenken und zoomen.
 
-[2026-12-04] (BEHOBEN IM QUELLSTAND, SPIELTEST OFFEN) Zivile Figuren an der HQ-Flagge (#82)
-  Arbeiter und Träger laufen von der HQ-Tür zur Flagge. Planierer und Bauarbeiter
-  laufen auf dem Rückweg von der Flagge bis zur Tür.
+[2026-12-04] (BEHOBEN) Planierer und Bauarbeiter an der HQ-Flagge (#82)
+  Der Spieltest für 0.0.3-dev bestätigt den Weg aus der HQ-Tür und wieder hinein.
+
+[2026-12-04] (BEHOBEN IM QUELLSTAND, SPIELTEST OFFEN) Fehlende Wege am Zielgebäude (#82)
+  Planierer und Bauarbeiter sprangen zwischen Baustellenflagge und Arbeitsplatz.
+  Produktionsarbeiter wie der Müller verschwanden an der Flagge. Baustellenfiguren
+  laufen jetzt zwischen Flagge und Arbeitsstelle. Produktionsarbeiter laufen bis
+  zum Gebäudeeingang und besetzen das Haus erst dort.
 
 [2026-12-03] (BEHOBEN IM ENTWICKLUNGSSTAND) Verlassen ohne Speicherabfrage (#71)
   Hauptmenü/Fensterschließen fragt bei Änderungen nach Speichern/Verwerfen/Abbrechen.

@@ -138,6 +138,8 @@ class Marcher:
 	var door_pos := Vector2i.ZERO
 	var door_flag := Vector2i.ZERO
 	var door_def := ""
+	# Baustellen haben keinen nutzbaren Eingang. Der Weg endet am Arbeitsfußpunkt.
+	var site_endpoint := Vector2.INF
 
 
 ## Verirrter Träger: seine Straße wurde abgerissen/geteilt, während er eine Ware
@@ -1406,6 +1408,9 @@ func _tick_marchers() -> void:
 			continue
 		if m.dphase != D_NONE:
 			if m.dphase == D_IN:
+				if m.purpose_worker and not _worker_target_valid(m):
+					done.append(m)
+					continue
 				if _is_soldier_marcher(m) and not _soldier_target_valid(m):
 					if not _redirect_soldier_home(m, m.door_flag):
 						done.append(m)
@@ -1443,6 +1448,14 @@ func _tick_marchers() -> void:
 					if _soldier_target_valid(m):
 						_set_marcher_door(m, m.target_bld, D_IN, 0.0)
 					elif not _redirect_soldier_home(m, m.route.back()):
+						done.append(m)
+				elif m.purpose_worker:
+					if _worker_target_valid(m):
+						_set_marcher_door(m, m.target_bld, D_IN, 0.0)
+						var bs: BState = bstates[m.work_bidx]
+						if bs.is_construction:
+							m.site_endpoint = build_figure_world(bs)
+					else:
 						done.append(m)
 				elif (m.purpose_return and m.target_bld != null
 						and state.buildings.get(state.map.idx(m.target_bld.pos.x, m.target_bld.pos.y)) == m.target_bld
@@ -1520,6 +1533,7 @@ func _is_soldier_marcher(m: Marcher) -> bool:
 
 
 func _set_marcher_door(m: Marcher, b: WorldState.Building, phase: int, progress: float) -> void:
+	m.site_endpoint = Vector2.INF
 	m.door_pos = b.pos
 	m.door_flag = b.flag_pos
 	m.door_def = b.def_id
@@ -1631,7 +1645,7 @@ func _arrive_marcher(m: Marcher) -> void:
 	if m.purpose_return:
 		return  # Bauarbeiter ist zurück im HQ → verschwindet
 	if m.purpose_worker:
-		if bstates.has(m.work_bidx):
+		if _worker_target_valid(m):
 			bstates[m.work_bidx].staffed = true
 		return
 	if bstates.has(m.dest_building):
@@ -1664,8 +1678,8 @@ func _drop_marcher(m: Marcher) -> void:
 	if m.purpose_return:
 		return  # Rückweg abgebrochen → einfach verschwinden
 	if m.purpose_worker:
-		if bstates.has(m.work_bidx):
-			bstates[m.work_bidx].staffed = true  # Fallback: trotzdem besetzen
+		if _worker_target_valid(m):
+			bstates[m.work_bidx].worker_sent = false  # bei neuer Verbindung erneut schicken
 		return
 	_reserve_add(m.rank)  # Soldat kehrt rangerhaltend in die Reserve zurück
 	_inc_soldiers[m.dest_building] = maxi(0, _inc_soldiers.get(m.dest_building, 0) - 1)
@@ -1896,7 +1910,7 @@ func _road_between(a: Vector2i, b: Vector2i) -> Array[Vector2i]:
 func marcher_world(m: Marcher) -> Vector2:
 	if m.dphase != D_NONE:
 		return state.map.node_world(m.door_flag.x, m.door_flag.y).lerp(
-			state.map.node_world(m.door_pos.x, m.door_pos.y), m.dt)
+			marcher_endpoint(m), m.dt)
 	if m.attack:
 		return m.from_w.lerp(m.to_w, clampf(m.t, 0.0, 1.0))
 	if m.nodes.size() < 2:
@@ -1910,7 +1924,7 @@ func marcher_world(m: Marcher) -> Vector2:
 
 func marcher_facing(m: Marcher) -> Vector2:
 	if m.dphase != D_NONE:
-		var delta := state.map.node_world(m.door_pos.x, m.door_pos.y) \
+		var delta := marcher_endpoint(m) \
 			- state.map.node_world(m.door_flag.x, m.door_flag.y)
 		return delta if m.dphase == D_IN else -delta
 	if m.attack:
@@ -1920,6 +1934,12 @@ func marcher_facing(m: Marcher) -> Vector2:
 	var seg: int = clampi(int(floor(m.pos)), 0, m.nodes.size() - 2)
 	return state.map.node_world(m.nodes[seg + 1].x, m.nodes[seg + 1].y) \
 		- state.map.node_world(m.nodes[seg].x, m.nodes[seg].y)
+
+
+func marcher_endpoint(m: Marcher) -> Vector2:
+	if m.site_endpoint.is_finite():
+		return m.site_endpoint
+	return state.map.node_world(m.door_pos.x, m.door_pos.y)
 
 
 func _tick_building(bs: BState) -> void:
@@ -2029,7 +2049,13 @@ func toggle_production(bld: WorldState.Building) -> bool:
 	return bs.stopped
 
 
-## Schickt einen Arbeiter vom HQ, der das Gebäude besetzt (dann läuft Produktion).
+func _worker_target_valid(m: Marcher) -> bool:
+	var bs: BState = bstates.get(m.work_bidx)
+	return bs != null and bs.bld == m.target_bld and bs.bld.owner == m.attacker_owner \
+		and state.buildings.get(m.work_bidx) == m.target_bld
+
+
+## Schickt einen Arbeiter vom HQ bis zur Baustelle oder zur Gebäudetür.
 func _dispatch_worker(bs: BState) -> void:
 	var hq := _hq_building(bs.bld.owner)
 	var w := state.map.width
@@ -2061,11 +2087,12 @@ func _dispatch_worker(bs: BState) -> void:
 	m.purpose_worker = true
 	m.attacker_owner = bs.bld.owner
 	m.work_bidx = bs.idx
+	m.target_bld = bs.bld
 	m.person_job = bs.person_job
 	m.route = route
 	m.leg = 0
 	if not _load_leg(m):
-		bs.staffed = true
+		bs.worker_sent = false
 		return
 	_set_marcher_door(m, hq, D_OUT, 1.0)
 	marchers.append(m)
@@ -2238,9 +2265,9 @@ func _tick_construction(bs: BState) -> void:
 	bs.built = minf(bs.built + target / float(BUILD_TIME), available)
 	bs.construct_progress = int(float(BUILD_TIME) * bs.built / target)
 	if bs.built >= target - 0.001:
+		_dispatch_builder_return(bs)  # Bauarbeiter läuft sichtbar zurück zum HQ
 		bs.bld.under_construction = false
 		bs.is_construction = false
-		_dispatch_builder_return(bs)  # Bauarbeiter läuft sichtbar zurück zum HQ
 		# Bauarbeiter kehrt ins Lager zurück (#9); der Produktionsarbeiter wird gleich
 		# über _dispatch_worker frisch angefordert (eigener Berufsverbrauch).
 		if bs.has_person:
@@ -2263,7 +2290,7 @@ func _tick_construction(bs: BState) -> void:
 		dirty = true
 
 
-## Planierer und Bauarbeiter kehren nach ihrer Arbeit von der Baustellenflagge zum HQ zurück.
+## Planierer und Bauarbeiter laufen vom Arbeitsfußpunkt zur Flagge und weiter zum HQ.
 func _dispatch_builder_return(bs: BState) -> void:
 	if not bs.staffed:
 		return  # war nie wirklich da (Fallback-Besetzung) → kein Rückläufer
@@ -2283,6 +2310,8 @@ func _dispatch_builder_return(bs: BState) -> void:
 	m.leg = 0
 	if not _load_leg(m):
 		return
+	_set_marcher_door(m, bs.bld, D_OUT, 1.0)
+	m.site_endpoint = build_figure_world(bs)
 	marchers.append(m)
 
 

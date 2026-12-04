@@ -579,7 +579,9 @@ func _draw_marchers() -> void:
 		if m.dphase != Economy.D_NONE:
 			# Grafik-Anker bleiben in game/: core kennt nur Knoten und Türfortschritt.
 			door_foot = state.map.node_world(m.door_pos.x, m.door_pos.y)
-			var door := door_foot + GameTheme.entrance_offset(m.door_def)
+			var door := economy.marcher_endpoint(m)
+			if not m.site_endpoint.is_finite():
+				door += GameTheme.entrance_offset(m.door_def)
 			var flag := state.map.node_world(m.door_flag.x, m.door_flag.y)
 			p = flag.lerp(door, m.dt)
 			facing = (door - flag) if m.dphase == Economy.D_IN else (flag - door)
