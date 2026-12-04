@@ -125,7 +125,7 @@ Headless-Core-Test:
 Aktueller erwarteter Stand:
 
 ```text
-== Ergebnis: 1126 ok, 0 fehlgeschlagen ==
+== Ergebnis: 1148 ok, 0 fehlgeschlagen ==
 ```
 
 Die Zahl steigt, wenn neue Tests dazukommen.

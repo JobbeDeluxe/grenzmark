@@ -557,19 +557,28 @@ top-down dimetric 2.5D, no text, no border, no building, no farmer`.
 
 **Menschen / Animationen (Sprite-Sheets) — wird automatisch genutzt:**
 Ablage: `assets/units/<kind>.png` mit `kind` = `carrier`, `boat_carrier`,
-`water_carrier`, `worker`, `soldier`, `builder`. **Raster: 4 Spalten
+`water_carrier`, `worker`, `soldier`, `builder`, `planer`. **Raster: 4 Spalten
 (Lauf-/Paddel-Phasen) × 6 Zeilen (Weg-Richtungen)**, Reihenfolge
-der Zeilen: **NE, E, SE, SW, W, NW**. Die Zellgröße
-wird aus der Bildgröße abgeleitet (Breite/4 × Höhe/6); jede Zelle wird unten am
-Knoten zentriert gezeichnet. Fehlt das Sheet, zeichnet das Spiel die Platzhalter-
-Figur. (Spaltenzahl 4 / Zeilenzahl 6 sind in `game/theme_db.gd` als `ANIM_FRAMES`
+der Zeilen: **NE, E, SE, SW, W, NW**. Die Zellgröße wird
+aus der Bildgröße abgeleitet (Breite/4 × Höhe/6); jede Zelle wird unten am
+Knoten zentriert gezeichnet. Fehlt das Sheet, lädt das Spiel eine vorhandene
+Einzelpose unter `assets/units/<kind>_still.png`. Bauarbeiter und Arbeiter nutzen
+`assets/designs/unit_builder_single_reference.png` beziehungsweise
+`assets/designs/unit_worker_single_reference.png`. Der Planierer verwendet
+die Arbeiterpose mit der Schaufel aus `assets/goods/24.png`. Erst ohne beides greift
+die Platzhalter-Figur. (Spaltenzahl 4 / Zeilenzahl 6 sind in `game/theme_db.gd` als `ANIM_FRAMES`
 / `ANIM_DIRS` einstellbar.)
 
 KI-Prompt dafür:
 > `tiny medieval <ROLE> walk cycle sprite sheet, 4 frames per row, 6 rows for
 > 6 road directions (NE, E, SE, SW, W, NW), top-down dimetric, uniform
 > cell size, transparent background, pixel-clean` — ROLE z. B. `carrier with
-> sack`, `builder with hammer`, `soldier with sword and shield`, `worker`.
+> sack`, `builder with hammer`, `terrain leveler with shovel`,
+> `soldier with sword and shield`, `worker`.
+
+Die drei zivilen Standard-Sheets sind 384 × 576 Pixel groß (Zellen 96 × 96).
+Die Ansichten NE, E und SE wurden für NW, W und SW gespiegelt. Die Füße sind
+pro Phase auf derselben unteren Grundlinie ausgerichtet.
 
 **Waren-Icons (16×16):**
 > `single medieval resource icon, <NAME>, flat readable icon, transparent

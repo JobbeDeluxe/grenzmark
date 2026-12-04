@@ -2,7 +2,7 @@
 
 [English](README.md) · **Deutsch**
 
-Dokumentierter Stand: 0.0.2-dev, 2026-12-03. Entwicklungsstand, kein veröffentlichter Release. Der Download v0.0.1 enthält weder die hier beschriebene Sprachwahl noch die Speicherabfrage beim Verlassen.
+Dokumentierter Stand: 0.0.2-dev, 2026-12-04. Entwicklungsstand, kein veröffentlichter Release. Der Download v0.0.1 enthält weder die hier beschriebene Sprachwahl noch die Speicherabfrage beim Verlassen.
 
 ## Inhalt
 
@@ -20,12 +20,14 @@ Dokumentierter Stand: 0.0.2-dev, 2026-12-03. Entwicklungsstand, kein veröffentl
 Du verwaltest Gebäude und Transportwege. Arbeiter gehen automatisch zum Arbeitsplatz und führen ihre Aufgaben aus; einzelne Laufbefehle sind nicht nötig.
 
 1. Neues Spiel wählen. Kartengröße, Typ und Gegner einstellen. Zum Einstieg eignet sich eine flache Karte ohne Gegner. Der teilbare Welt-Seed beschreibt die erzeugte Welt; DEVMAP ist eine besondere Testkarte.
-2. Spiel starten. Das Hauptquartier (HQ) enthält anfängliche Waren, Arbeiter und Soldaten. H zentriert die Kamera darauf. Rechts/Mitte ziehen verschiebt die Karte, das Mausrad zoomt.
+2. Spiel starten. Das Hauptquartier (HQ) enthält anfängliche Waren, Arbeiter und Soldaten. Wenn Arbeiter und Träger ausrücken, laufen sie durch die HQ-Tür zur Flagge. H zentriert die Kamera auf dem HQ. Rechts/Mitte ziehen verschiebt die Karte, das Mausrad zoomt.
 3. Leertaste drücken oder die Bauhilfe unten wählen. Marker zeigen Plätze für Flaggen, kleine/mittlere/große Gebäude, Minen und Häfen. Bauen erfordert eigenes Gebiet; ein Grenzknoten allein reicht nicht aus.
 4. Einen geeigneten Bauplatz anklicken: Das Baufenster filtert passende Gebäude. Mit Holzfäller nahe Bäumen und Sägewerk beginnen. Tooltips zeigen Baukosten und Ein-/Ausgangswaren. Genug Bretter und Steine für diese Versorgungskette zurückhalten.
 5. Jedes Gebäude erhält eine Eingangsflagge. Diese anklicken, Weg bauen wählen und eine mit dem HQ verbundene Flagge anklicken. Das Spiel sucht einen Weg; belegtes oder ungeeignetes Gelände kann die Verbindung verhindern.
-6. Auf Materialien und Arbeiter warten. Manche Bauplätze werden zuerst planiert. Ein Gebäudeklick zeigt Status, gelieferte Baustoffe und Warnungen.
+6. Auf Materialien und Arbeiter warten. Auf unebenem Gelände kommt bei größeren Bauplätzen zuerst der Planierer mit der Schaufel. Danach baut der Bauarbeiter mit dem Hammer. Ein Gebäudeklick zeigt Status, gelieferte Baustoffe und Warnungen.
 7. Förster für neue Bäume, Steinbruch nahe Steinen und Nahrung ergänzen. Schrittweise erweitern: Gleichzeitige Baustellen konkurrieren um Material.
+
+![Bauarbeiter zwischen Flagge und Tür des Hauptquartiers](hq-door.png)
 
 ## 2. Straßen, Arbeiter und Waren
 

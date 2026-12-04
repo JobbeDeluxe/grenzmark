@@ -120,10 +120,10 @@ Run the headless core tests:
 Current expected result (the test output is German):
 
 ```text
-== Ergebnis: 1126 ok, 0 fehlgeschlagen ==
+== Ergebnis: 1148 ok, 0 fehlgeschlagen ==
 ```
 
-This means 1126 checks passed and none failed. The count grows as tests are added.
+This means 1148 checks passed. The count grows as tests are added.
 Release build instructions: [docs/RELEASES.md](docs/RELEASES.md) (German).
 
 ## Controls
