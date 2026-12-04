@@ -33,6 +33,9 @@ gewollt und Teil des Experiments. Die Entwicklung wird teils live gestreamt:
 - **Assets/Design:** [`assets/README.md`](assets/README.md) beschreibt exakt,
   wie austauschbare Grafik/Animationen/UI-Skins auszusehen haben. Größen/Eingänge
   sind ohne Code über `assets/design.json` (und den Design-Editor im Menü) einstellbar.
+  Neue Menschen, Häuser und Flaggen gemeinsam im Spiel bei Normalzoom prüfen.
+  Der erste Träger ist die Stilreferenz für Figuren: klare Silhouette, große
+  Farbflächen und gut erkennbare Werkzeuge. Maßstab an sichtbaren Bildteilen prüfen.
 - **KI-Plugins:** eigene Gegner-KIs siehe [`ai/README.md`](ai/README.md).
 
 ## Arbeitsweise

@@ -557,12 +557,12 @@ func effective_bq(x: int, y: int) -> int:
 # --------------------------------------------------------------------------
 
 func can_place_flag(x: int, y: int, owner := 0) -> bool:
-	if compute_bq(x, y) < BQ_FLAG:
-		return false
 	var area := owner_territory(owner)
 	if not area.is_empty() and not in_owner_territory(owner, x, y):
 		return false
-	if _occ(x, y) != OBJ_NONE:
+	# Für eine Flagge genügen begehbares Terrain und ein freier Knoten. Die
+	# Hang- und Eingangsprüfung der Gebäude-Bauqualität ist dafür unnötig.
+	if _occ(x, y) != OBJ_NONE or has_object(x, y) or not node_walkable(x, y):
 		return false
 	# Abstandsregel: kein direkter Nachbar darf eine Flagge sein.
 	for dir in Grid.DIRS:
