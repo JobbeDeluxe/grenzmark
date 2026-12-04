@@ -21,7 +21,7 @@ You manage buildings and transport routes. Workers automatically travel to workp
 
 1. Choose New game. Set map size, type and opponents. A flat map without opponents is a useful starting point. The shareable world seed describes the generated world; DEVMAP is a special test map.
 2. Start the game. Your headquarters (HQ) contains initial goods, workers and soldiers. Workers and carriers leaving the HQ walk through its door to the flag. H centers the camera on the HQ. Drag with the right or middle mouse button to pan, and use the wheel to zoom.
-3. Press Space or select the building-site toggle on the bottom bar. Markers identify flag, small/medium/large building, mine and harbor sites. The game prepares markers while the camera is still. When you pan or zoom out, new markers appear near the center first. Building requires your territory; a border tile alone is insufficient.
+3. Press Space or select the building-site toggle on the bottom bar. Markers identify flag, small/medium/large building, mine and harbor sites. The game prepares markers while the camera is still. Far out, markers appear only around the screen center. Pan to the area of interest or zoom in to see more detail. Building requires your territory; a border tile alone is insufficient.
 4. Click a suitable site to open the filtered build menu. Start with a woodcutter near trees and a sawmill. Tooltips show construction costs and production inputs/outputs. Reserve enough boards and stone to finish this supply chain.
 5. Each building receives an entrance flag. Click it, choose Build road and click a flag connected to HQ. The game finds a route; blocked or unsuitable terrain can prevent a connection.
 6. Wait for materials and workers. On uneven ground at larger sites, the leveler arrives first with a shovel. The builder then goes to work with a hammer. Both walk from the flag to the work site and back to the flag when their work is done. A production worker, such as a miller, walks from the flag to the building entrance before taking up the job. Click the building to inspect its status, delivered materials and warnings.
@@ -79,7 +79,8 @@ Main menu: New game, Load game, Settings, Manual, Quit. Settings contains langua
 
 During play the bottom bar groups Build, Management and System actions. Select buildings, flags and roads to open their windows. Drag title bars to move windows; controls collapse or close them. Right-click inside a window closes it. Clicking the minimap centers the camera.
 
-- B: build window. Space: building sites. 1: flag mode. 2: road mode. 9/Delete: demolition. 0/Escape: cancel/selection and close windows.
+- B: build window. Space: building sites. 1: flag mode. 2: road mode. 9/Delete: demolition. 0: close windows and return to selection.
+- Escape: open the game menu or resume. Save/load dialogs, settings and active build modes close first.
 - S: settings. I: inventory. M: minimap. H: headquarters. Y: hide/show interface.
 - F: fog. K: enable/disable AI. J: cycle opponent AI. P: stop/resume selected building production.
 - Pause: pause/resume simulation. + / -: speed (0.25×–8×).
@@ -92,7 +93,9 @@ Management offers Buildings, Statistics, Tools, Military, Distribution and Trans
 
 Open Settings in the main menu or press S during play. At Sprache / Language choose Deutsch or English. Text changes immediately and the preference survives restarting. Save names and world codes are not translated. Other settings/start options can have different persistence rules.
 
-Save/F5 names a slot; the same name overwrites that slot. F2 uses the last used name or a quicksave slot. Load/F9 lists saves; loading replaces the current game. Save first to keep current progress. Deleting a slot in the browser removes that save.
+Escape pauses the game and opens the game menu with Resume, Save, Load, Settings, Main menu and Quit. Choose Save in the game menu or press F5 while playing to name a slot; the same name overwrites that slot. F2 uses the last used name or a quicksave slot. Load/F9 lists saves; loading replaces the current game. Save first to keep current progress. Deleting a slot in the browser removes that save.
+
+![The game menu opened with Escape](pause-en.png)
 
 Returning to the main menu or closing the window with unsaved changes pauses the simulation and asks whether to save. Save and leave writes to the last slot (or quicksave), then leaves. Do not save discards progress since the last save. Cancel restores the game and its previous pause state. Saving failure keeps the game open. An unchanged saved state needs no prompt. Forced process termination or power loss cannot show a dialog.
 

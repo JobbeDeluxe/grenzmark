@@ -120,6 +120,10 @@ var _leave_dialog: ConfirmationDialog
 var _leave_target := ""
 var _paused_before_leave := false
 var _saveload_panel: PanelContainer
+var _pause_panel: PanelContainer
+var _pause_backdrop: ColorRect
+var _paused_before_menu := false
+var _settings_pause_button: Button
 var _saveload_body: VBoxContainer
 var _saveload_name_edit: LineEdit
 
@@ -556,7 +560,7 @@ func _apply_dev_world_overrides() -> void:
 		return
 	if renderer != null:
 		renderer.show_ore_debug = UISkin.option_bool("dev_show_ore", false)
-	if UISkin.option_bool("dev_full_territory", false):
+	if UISkin.option_bool("dev_full_territory", false) and state.territory.size() < map.width * map.height:
 		state.territory.clear()
 		state.enemy_territory.clear()
 		state.territory_owner = {}
@@ -565,10 +569,12 @@ func _apply_dev_world_overrides() -> void:
 				var k := map.idx(x, y)
 				state.territory[k] = true
 				state.territory_owner[k] = 0
-	if UISkin.option_bool("dev_reveal_all", false):
+		state.territory_revision += 1
+	if UISkin.option_bool("dev_reveal_all", false) and state.explored.size() < map.width * map.height:
 		for y in map.height:
 			for x in map.width:
 				state.explored[map.idx(x, y)] = true
+		state.visibility_revision += 1
 		if minimap != null:
 			minimap.queue_redraw()
 
@@ -784,6 +790,7 @@ const BUILD_MIN_PANEL_SIZE := Vector2(280, 172)
 
 
 func _build_ui() -> void:
+	_saveload_panel = null
 	var layer := CanvasLayer.new()
 	layer.name = "UI"
 	add_child(layer)
@@ -981,7 +988,7 @@ func _build_ui() -> void:
 	_tbutton(settings_actions, tr("Nebel"), _toggle_fog)
 	_tbutton(settings_actions, tr("KI"), _toggle_ai)
 	_tbutton(settings_actions, tr("Warenleiste"), _toggle_resource_bar)
-	_tbutton(settings_actions, tr("Pause"), _toggle_pause)
+	_settings_pause_button = _tbutton(settings_actions, tr("Pause"), _toggle_pause)
 	var save_actions := HBoxContainer.new()
 	save_actions.add_theme_constant_override("separation", 4)
 	settings_box.add_child(save_actions)
@@ -1004,6 +1011,7 @@ func _build_ui() -> void:
 	var outc_btn := _tbutton(rules_actions, tr("Outbox"), _toggle_output_via_carrier)
 	outc_btn.tooltip_text = tr("Ressourcen-Outbox: AUS = Arbeiter/Tuer-Traeger bringen die fertige Ware selbst zur Flagge (Default). AN = die Strassentraeger holen die Ware durch die Tuer aus Haus/Lager; der Tuer-Traeger des Lagers ruht dann (#66, #67, #68).")
 	_update_settings_text()
+	_build_pause_menu()
 
 	_build_tools_panel()
 	_build_military_panel()
@@ -1493,8 +1501,70 @@ func _toggle_settings() -> void:
 	var next := not _settings_panel.visible
 	_settings_panel.visible = next
 	if next:
+		_settings_pause_button.disabled = _pause_panel != null and _pause_panel.visible
 		_settings_panel.move_to_front()
 		_update_settings_text()
+
+
+func _build_pause_menu() -> void:
+	_pause_backdrop = ColorRect.new()
+	_pause_backdrop.color = Color(0.0, 0.0, 0.0, 0.48)
+	_pause_backdrop.mouse_filter = Control.MOUSE_FILTER_STOP
+	_pause_backdrop.mouse_force_pass_scroll_events = false
+	_pause_backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_pause_backdrop.hide()
+	_ui_root.add_child(_pause_backdrop)
+	_pause_panel = _floating_panel(Vector2(0.5, 0.5), Vector2(-135, -130), Vector2(135, 130))
+	_pause_panel.hide()
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 6)
+	_pause_panel.add_child(box)
+	var title := Label.new()
+	title.text = "Spielmenü"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	UISkin.apply_label(title, false, 20)
+	box.add_child(title)
+	_tbutton(box, "Fortsetzen", _close_pause_menu)
+	_tbutton(box, "Speichern", _save_game)
+	_tbutton(box, "Laden", _load_game)
+	_tbutton(box, "Einstellungen", _toggle_settings)
+	_tbutton(box, "Hauptmenü", _back_to_menu)
+	_tbutton(box, "Beenden", func(): _request_leave("quit"))
+
+
+func _show_pause_menu() -> void:
+	_paused_before_menu = paused
+	paused = true
+	_ui_root.show()
+	_pause_backdrop.show()
+	_pause_backdrop.move_to_front()
+	_pause_panel.show()
+	_pause_panel.move_to_front()
+	_update_labels()
+
+
+func _close_pause_menu() -> void:
+	if _pause_panel == null or not _pause_panel.visible:
+		return
+	_pause_panel.hide()
+	_pause_backdrop.hide()
+	paused = _paused_before_menu
+	_update_labels()
+
+
+func _escape_game() -> void:
+	if is_instance_valid(_saveload_panel) and _saveload_panel.visible:
+		_close_saveload()
+	elif _settings_panel.is_visible_in_tree():
+		_toggle_settings()
+	elif _pause_panel.visible:
+		_close_pause_menu()
+	elif mode != MODE_SELECT:
+		_set_mode(MODE_SELECT)
+	else:
+		_close_flag_menu()
+		_close_road_menu()
+		_show_pause_menu()
 
 
 ## Kompakter Schrittbutton (◄ ► bzw. + −) mit fester kleiner Größe.
@@ -2086,6 +2156,8 @@ func _set_ui_scale(name: String) -> void:
 
 
 func _rebuild_ui_after_scale() -> void:
+	var reopen_pause := _pause_panel != null and _pause_panel.visible
+	var previous_pause := _paused_before_menu
 	var old_layer: Node = _ui_root.get_parent() if _ui_root != null else null
 	if old_layer != null:
 		old_layer.queue_free()
@@ -2094,9 +2166,10 @@ func _rebuild_ui_after_scale() -> void:
 	_build_ui()
 	_update_labels()
 	_update_stock()
-	if _settings_panel != null:
-		_settings_panel.visible = true
-		_update_settings_text()
+	if reopen_pause:
+		_show_pause_menu()
+		_paused_before_menu = previous_pause
+	_toggle_settings()
 	_flash(tr("UI-Groesse: ") + UISkin.ui_scale_name())
 
 
@@ -3344,11 +3417,17 @@ func _update_selection_panel() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
+		if event.keycode == KEY_ESCAPE:
+			_escape_game()
+			get_viewport().set_input_as_handled()
+			return
+		if _pause_panel.visible:
+			return
 		match event.keycode:
 			KEY_1: _set_mode(MODE_FLAG)
 			KEY_2: _set_mode(MODE_ROAD)
 			KEY_9, KEY_DELETE: _set_mode(MODE_DELETE)
-			KEY_0, KEY_ESCAPE: _escape_or_select()
+			KEY_0: _escape_or_select()
 			KEY_F2: _quick_save()
 			KEY_F3: _quick_load()
 			KEY_F5: _open_save_dialog()
@@ -3816,6 +3895,7 @@ func _load_from(path: String) -> void:
 
 
 func _apply_save_data(data: Dictionary) -> void:
+	_close_pause_menu()
 	selected = null
 	paused = false
 

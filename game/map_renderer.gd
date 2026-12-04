@@ -40,6 +40,9 @@ const SPOT_CHUNK := 4
 const SPOT_CACHE_MARGIN := 4
 const SPOT_FRAME_BUDGET_USEC := 6000
 const SPOT_PREPARE_BUDGET_USEC := 2500
+# Fester Weltbereich für lesbare Markierungen, auch wenn die Kamera mehr zeigt.
+const SPOT_VIEW_MAX_SIZE := Vector2(1920, 1152)
+const SPOT_TREE_BUCKET_SIZE := 128.0
 var _spot_chunks: Dictionary = {}
 var _spot_pending: Array[Vector2i] = []
 var _spot_chunk_range := Rect2i()
@@ -47,6 +50,13 @@ var _spot_focus := Vector2.INF
 var _spot_target_sig := -1
 var _spot_terrain_revision := 0
 var _max_height := 0
+var _border_revision := -1
+var _player_border := PackedInt32Array()
+var _enemy_border := PackedInt32Array()
+var _fog_layer: Node2D
+var _fog_chunks: Dictionary = {}
+var _fog_chunk_range := Rect2i()
+var _fog_signature := Vector2i(-1, -1)
 
 
 func setup(world_state: WorldState) -> void:
@@ -56,12 +66,21 @@ func setup(world_state: WorldState) -> void:
 	_spot_chunk_range = Rect2i()
 	_spot_focus = Vector2.INF
 	_spot_target_sig = -1
+	_border_revision = -1
 	_max_height = 0
 	for height in state.map.heights:
 		_max_height = maxi(_max_height, height)
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST  # eigene Texturen scharf
 	texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
 	_build_terrain_chunks()
+	if _fog_layer != null:
+		_fog_layer.queue_free()
+	_fog_layer = Node2D.new()
+	_fog_layer.hide()
+	add_child(_fog_layer)
+	_fog_chunks.clear()
+	_fog_chunk_range = Rect2i()
+	_fog_signature = Vector2i(-1, -1)
 	queue_redraw()
 
 
@@ -126,6 +145,7 @@ func _process(delta: float) -> void:
 	# (und damit pro Frame an die GPU gehende) Inhalt nur den sichtbaren Ausschnitt umfasst.
 	# Im Stillstand wird NICHT neu gezeichnet → die GPU rastert nur die sichtbaren Primitive.
 	var r := _visible_world_rect()
+	_update_fog_chunks(r)
 	if not _rect_close(r, _last_cull_rect):
 		queue_redraw()
 	# Läuft ein budgetierter Bauplatz-Aufbau, Redraws erzwingen, damit er zügig fertig
@@ -137,8 +157,10 @@ func _process(delta: float) -> void:
 	elif state != null and _rect_close(r, _last_cull_rect):
 		# Bei ruhender Kamera den sichtbaren Bereich vorbereiten. Leertaste kann
 		# fertige Markierungen danach direkt zeichnen, auch bei weitem Zoom.
-		_update_build_spots(_visible_node_range(_max_height * Grid.HEIGHT_PER_LEVEL),
-			_spot_screen_center(), SPOT_PREPARE_BUDGET_USEC)
+		var focus := _spot_screen_center()
+		var area := _spot_view_rect(r, focus)
+		_update_build_spots(_node_range_for_rect(area, _max_height * Grid.HEIGHT_PER_LEVEL),
+			focus, SPOT_PREPARE_BUDGET_USEC)
 
 
 ## Sichtbarer Weltausschnitt (+großzügiger Rand für hohe Sprites/Bäume). Berücksichtigt
@@ -164,16 +186,20 @@ func _rect_close(a: Rect2, b: Rect2) -> bool:
 
 ## Sichtbarer Knotenbereich (für die ganzkartigen Schleifen Territorium/Fog).
 func _visible_node_range(extra_bottom := 0.0) -> Rect2i:
+	return _node_range_for_rect(_cull_rect, extra_bottom)
+
+
+func _node_range_for_rect(bounds: Rect2, extra_bottom: float) -> Rect2i:
 	var map := state.map
-	if _cull_rect.size == Vector2.ZERO:  # Viewport nicht bereit → ganze Karte
+	if bounds.size == Vector2.ZERO:  # Viewport nicht bereit → ganze Karte
 		return Rect2i(0, 0, map.width, map.height)
 	var minx := map.width
 	var miny := map.height
 	var maxx := 0
 	var maxy := 0
-	var end := _cull_rect.end + Vector2(0, extra_bottom)
-	for c in [_cull_rect.position, Vector2(end.x, _cull_rect.position.y),
-			Vector2(_cull_rect.position.x, end.y), end]:
+	var end := bounds.end + Vector2(0, extra_bottom)
+	for c in [bounds.position, Vector2(end.x, bounds.position.y),
+			Vector2(bounds.position.x, end.y), end]:
 		var n := Grid.world_to_node_approx(c)
 		minx = mini(minx, n.x); maxx = maxi(maxx, n.x)
 		miny = mini(miny, n.y); maxy = maxi(maxy, n.y)
@@ -211,13 +237,13 @@ func _draw() -> void:
 	_draw_border()
 	if show_build_spots:
 		# Höher gelegene Knoten können von unterhalb des Ausschnitts hereinragen.
-		var nodes := _visible_node_range(_max_height * Grid.HEIGHT_PER_LEVEL)
-		_build_tree_occ(nodes)
-		_draw_build_spots(nodes)
+		var focus := _spot_screen_center()
+		var area := _spot_view_rect(_cull_rect, focus)
+		var extra_height := _max_height * Grid.HEIGHT_PER_LEVEL
+		_build_tree_occ(_node_range_for_rect(area.grow(SPOT_TREE_BUCKET_SIZE), extra_height))
+		_draw_build_spots(_node_range_for_rect(area, extra_height), area, focus)
 	if show_ore_debug:
 		_draw_ore_debug()
-	if fog_enabled:
-		_draw_fog()
 
 
 ## Sammelt alle aufrechten Sprites mit ihrem Fußpunkt-y und einer Zeichen-Callable,
@@ -274,12 +300,13 @@ func _draw_billboards() -> void:
 		it.fn.call()
 
 
-var _tree_occ: Array = []
+var _tree_buckets: Dictionary = {}
 
 
 ## Baum-Sprites im Ausschnitt (Fußpunkt + Textur + Maße), hinten nach vorne sortiert.
 func _build_tree_occ(nodes: Rect2i) -> void:
-	_tree_occ.clear()
+	_tree_buckets.clear()
+	var trees: Array = []
 	var map := state.map
 	for y in range(nodes.position.y, nodes.end.y):
 		for x in range(nodes.position.x, nodes.end.x):
@@ -293,15 +320,29 @@ func _build_tree_occ(nodes: Rect2i) -> void:
 			if spr.tex == null:
 				continue
 			var sz: Vector2 = spr.size
-			_tree_occ.append({ base = base, tex = spr.tex, w = sz.x, h = sz.y })
-	_tree_occ.sort_custom(func(a, b): return a.base.y < b.base.y)
+			trees.append({ base = base, tex = spr.tex, w = sz.x, h = sz.y })
+	trees.sort_custom(func(a, b): return a.base.y < b.base.y)
+	for tree in trees:
+		# Nur Zellen belegen, in denen der Baum einen Bauplatzmarker verdecken kann.
+		var first := _spot_tree_bucket(tree.base - Vector2(tree.w * 0.5 + 14.0, tree.h + 8.0))
+		var last := _spot_tree_bucket(tree.base + Vector2(tree.w * 0.5 + 14.0, 0.0))
+		for y in range(first.y, last.y + 1):
+			for x in range(first.x, last.x + 1):
+				var cell := Vector2i(x, y)
+				if not _tree_buckets.has(cell):
+					_tree_buckets[cell] = []
+				_tree_buckets[cell].append(tree)
+
+
+func _spot_tree_bucket(p: Vector2) -> Vector2i:
+	return Vector2i((p / SPOT_TREE_BUCKET_SIZE).floor())
 
 
 ## Bäume, die VOR dem Knoten [param p] stehen (größeres y = näher), beschnitten auf
 ## die Box um das Symbol neu zeichnen — so verdeckt ein davorstehender Baum die
 ## Flagge/den Marker, ohne (durch das Beschneiden) auf Nachbarbäume zu „überspillen".
 func _occlude_node(p: Vector2, halfw: float, top: float, bottom: float) -> void:
-	for o in _tree_occ:
+	for o in _tree_buckets.get(_spot_tree_bucket(p), []):
 		if o.base.y <= p.y:
 			continue  # Baum steht hinter/neben dem Knoten → Symbol bleibt davor
 		var ox: float = o.base.x - o.w * 0.5
@@ -325,14 +366,14 @@ func _occlude_node(p: Vector2, halfw: float, top: float, bottom: float) -> void:
 
 
 ## Bauplatz-Anzeige (Leertaste): Symbole je effektiver Bauqualität.
-func _draw_build_spots(nodes: Rect2i) -> void:
-	_update_build_spots(nodes, _spot_screen_center())
+func _draw_build_spots(nodes: Rect2i, area: Rect2, focus: Vector2) -> void:
+	_update_build_spots(nodes, focus)
 	for block in _spot_chunks:
 		if not _spot_chunk_range.has_point(block):
 			continue
 		for it in _spot_chunks[block].spots:
 			var p: Vector2 = it.p
-			if not _in_view(p):
+			if not area.has_point(p):
 				continue
 			if it.get("harbor", false):
 				_draw_build_spot_harbor(p)
@@ -348,10 +389,14 @@ func _spot_screen_center() -> Vector2:
 	return vp.get_canvas_transform().affine_inverse() * vp.get_visible_rect().get_center()
 
 
+func _spot_view_rect(view: Rect2, focus: Vector2) -> Rect2:
+	return view.intersection(Rect2(focus - SPOT_VIEW_MAX_SIZE * 0.5, SPOT_VIEW_MAX_SIZE))
+
+
 ## Signatur für geänderte Mengen und explizite Gelände-Neuberechnungen.
 func _structure_sig() -> int:
 	return hash([state.buildings.size(), state.flags.size(), state.roads.size(),
-		state.territory.size(), state.map.objects.size(), _spot_terrain_revision])
+		state.territory_revision, state.map.objects.size(), _spot_terrain_revision])
 
 
 func _update_build_spots(nodes: Rect2i, focus: Vector2, budget_usec := SPOT_FRAME_BUDGET_USEC) -> void:
@@ -575,17 +620,47 @@ const FOG_BLACK := Color(0.0, 0.0, 0.0, 1.0)
 const FOG_DIM := Color(0.02, 0.02, 0.04, 0.55)
 
 
-func _draw_fog() -> void:
-	var nr := _visible_node_range()
-	for y in range(nr.position.y, nr.position.y + nr.size.y + 1):
-		for x in range(nr.position.x, nr.position.x + nr.size.x + 1):
-			_fog_tri(x, y, Grid.TRI_R)
-			_fog_tri(x, y, Grid.TRI_D)
+func _update_fog_chunks(view: Rect2) -> void:
+	if _fog_layer == null:
+		return
+	_fog_layer.visible = fog_enabled and state.visible.size() < state.map.width * state.map.height
+	if not _fog_layer.visible:
+		return
+	var nodes := _node_range_for_rect(view, _max_height * Grid.HEIGHT_PER_LEVEL)
+	var blocks := Rect2i()
+	if nodes.has_area():
+		var first := nodes.position / TERRAIN_CHUNK
+		var last := (nodes.end - Vector2i.ONE) / TERRAIN_CHUNK
+		blocks = Rect2i(first, last - first + Vector2i.ONE)
+	var signature := Vector2i(state.visibility_revision, _spot_terrain_revision)
+	if blocks == _fog_chunk_range and signature == _fog_signature:
+		return
+	_fog_chunk_range = blocks
+	_fog_signature = signature
+	for y in range(blocks.position.y, blocks.end.y):
+		for x in range(blocks.position.x, blocks.end.x):
+			var block := Vector2i(x, y)
+			if not _fog_chunks.has(block):
+				var chunk := Node2D.new()
+				chunk.draw.connect(_draw_fog_chunk.bind(chunk, block))
+				_fog_layer.add_child(chunk)
+				_fog_chunks[block] = {node = chunk, signature = signature}
+			elif _fog_chunks[block].signature != signature:
+				_fog_chunks[block].signature = signature
+				_fog_chunks[block].node.queue_redraw()
 
 
-func _fog_tri(x: int, y: int, kind: int) -> void:
+func _draw_fog_chunk(chunk: Node2D, block: Vector2i) -> void:
+	var area := Rect2i(block * TERRAIN_CHUNK, Vector2i.ONE * TERRAIN_CHUNK)
+	area = area.intersection(Rect2i(0, 0, state.map.width, state.map.height))
+	for y in range(area.position.y, area.end.y):
+		for x in range(area.position.x, area.end.x):
+			_fog_tri(chunk, x, y, Grid.TRI_R)
+			_fog_tri(chunk, x, y, Grid.TRI_D)
+
+
+func _fog_tri(chunk: Node2D, x: int, y: int, kind: int) -> void:
 	var corners := Grid.triangle_corners(x, y, kind)
-	var pts := PackedVector2Array()
 	var any_explored := false
 	var all_visible := true
 	for c in corners:
@@ -596,10 +671,12 @@ func _fog_tri(x: int, y: int, kind: int) -> void:
 			any_explored = true
 		if not state.visible.has(ci):
 			all_visible = false
-		pts.append(state.map.node_world(c.x, c.y))
 	if all_visible:
 		return  # voll einsehbar → kein Nebel
-	draw_colored_polygon(pts, FOG_DIM if any_explored else FOG_BLACK)
+	var pts := PackedVector2Array()
+	for c in corners:
+		pts.append(state.map.node_world(c.x, c.y))
+	chunk.draw_colored_polygon(pts, FOG_DIM if any_explored else FOG_BLACK)
 
 
 # --- Terrain (scharf, flach pro Dreieck) ---------------------------------
@@ -669,27 +746,37 @@ func _fill_owned_tri(x: int, y: int, kind: int, owned: Dictionary, col: Color) -
 
 
 func _draw_border() -> void:
-	_border_stones(state.territory, GameTheme.border_color(), 0)
-	_border_stones(state.enemy_territory, GameTheme.enemy_border_color(), 1)
+	if _border_revision != state.territory_revision:
+		_border_revision = state.territory_revision
+		_player_border = _collect_border_nodes(state.territory)
+		_enemy_border = _collect_border_nodes(state.enemy_territory)
+	_border_stones(_player_border, GameTheme.border_color(), 0)
+	_border_stones(_enemy_border, GameTheme.enemy_border_color(), 1)
 
 
-func _border_stones(owned: Dictionary, col: Color, owner: int) -> void:
-	var tex := GameTheme.border_texture(owner)
+func _collect_border_nodes(owned: Dictionary) -> PackedInt32Array:
+	var border := PackedInt32Array()
 	for i in owned:
 		var x := int(i) % state.map.width
 		var y := int(i) / state.map.width
-		var p0 := state.map.node_world(x, y)
-		if not _in_view(p0):
-			continue
 		for dir in Grid.DIRS:
 			var nb := Grid.neighbor(x, y, dir)
 			if not state.map.in_bounds(nb.x, nb.y) or not owned.has(state.map.idx(nb.x, nb.y)):
-				var p := state.map.node_world(x, y)
-				if tex != null:
-					draw_texture_rect(tex, Rect2(p.x - 6, p.y - 12, 12, 12), false)
-				else:
-					draw_circle(p + Vector2(0, -3), 2.5, col)
+				border.append(i)
 				break
+	return border
+
+
+func _border_stones(border: PackedInt32Array, col: Color, owner: int) -> void:
+	var tex := GameTheme.border_texture(owner)
+	for i in border:
+		var p := state.map.node_world(i % state.map.width, i / state.map.width)
+		if not _in_view(p):
+			continue
+		if tex != null:
+			draw_texture_rect(tex, Rect2(p.x - 6, p.y - 12, 12, 12), false)
+		else:
+			draw_circle(p + Vector2(0, -3), 2.5, col)
 
 
 # --- Karten-Objekte ------------------------------------------------------

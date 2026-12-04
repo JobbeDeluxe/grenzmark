@@ -198,7 +198,9 @@ Das Skelett, auf dem alles aufbaut.
 - [x] Austauschbares Hauptmenü-Hintergrundbild (`assets/ui/main_menu_background.png`)
 - [x] Austauschbare Bauhilfe-Symbole (`assets/ui/build_spots/*.png`)
 - [ ] Bauhilfe bei weitem Zoom im Spiel abnehmen (#72). Die Mitte hat Vorrang,
-      erkannte Bauplätze werden bei ruhender Kamera im Voraus berechnet.
+      erkannte Bauplätze werden bei ruhender Kamera im Voraus berechnet. Bei
+      weitem Zoom begrenzen wir Marker auf die Bildmitte und prüfen nur nahe Bäume.
+- [x] Escape öffnet ein Pausenmenü mit Speichern, Laden und Beenden.
 - [x] Bauhilfe-Symbole optisch überarbeitet: KI-generierte, schwebende
       3D-artige Gebäude-/Flaggenmarker mit Schatten; normale Flagge und
       Straßen-Flagge nutzen denselben Look, nicht baubare Knoten bleiben leer

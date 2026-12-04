@@ -98,8 +98,10 @@ var work_reserved: Dictionary = {}
 var territory: Dictionary = {}        # idx -> true (Spieler-Gebiet, Besitzer 0)
 var enemy_territory: Dictionary = {}  # idx -> true (Gegner-Gebiet, Besitzer 1)
 var territory_owner: Dictionary = {}  # idx -> Besitzer-ID (für Grenz-Gleichstand)
+var territory_revision := 0           # steigt bei Änderung der Besitzkarte
 var explored: Dictionary = {}         # idx -> true (je vom Spieler gesehen — bleibt erhalten)
 var visible: Dictionary = {}          # idx -> true (AKTUELL einsehbar; schrumpft bei Verlust)
+var visibility_revision := 0
 # Straßenteilungen seit dem letzten resync: { old, r1, r2, k } — damit die Economy
 # den vorhandenen Träger auf seinem Teilstück WEITERführen kann (statt ihn zu
 # verwerfen und beide Teilstücke neu vom HQ zu besetzen). k = Teilungs-Knotenindex.
@@ -349,7 +351,8 @@ const VISION_MARGIN := 1
 ## den gedimmten „erkundet, aber nicht einsehbar"-Zustand). Wird aus dem Territorium
 ## abgeleitet und daher direkt von recompute_territory() mitgezogen.
 func recompute_visibility() -> void:
-	visible.clear()
+	var previous := visible
+	visible = {}
 	for k in territory:
 		visible[int(k)] = true
 	# Marge: VISION_MARGIN Hex-Ringe über die Grenze hinaus.
@@ -367,6 +370,8 @@ func recompute_visibility() -> void:
 	# Alles aktuell Sichtbare bleibt dauerhaft erkundet (gedimmt, wenn später nicht mehr sichtbar).
 	for k in visible:
 		explored[int(k)] = true
+	if visible != previous:
+		visibility_revision += 1
 
 
 ## Hex-Distanz zweier Knoten (für kreisförmiges Einflussgebiet).
@@ -430,6 +435,8 @@ func recompute_territory() -> void:
 			territory[k] = true
 		else:
 			enemy_territory[k] = true
+	if territory_owner != prev_owner:
+		territory_revision += 1
 	recompute_visibility()   # Sicht hängt am Territorium (#62): besetzt aufdecken, Abriss dimmt
 
 
@@ -812,6 +819,7 @@ func found_harbor(p: Vector2i, owner: int) -> Building:
 ## Deckt einen Hex-Umkreis dauerhaft auf (explored) und setzt ihn aktuell sichtbar
 ## (visible) — für die Schiff-Sicht auf See (#46/#21).
 func reveal_around(x: int, y: int, radius: int) -> void:
+	var previous_count := visible.size()
 	for dy in range(-radius, radius + 1):
 		for dx in range(-radius, radius + 1):
 			var p := Vector2i(x + dx, y + dy)
@@ -820,6 +828,8 @@ func reveal_around(x: int, y: int, radius: int) -> void:
 			var i := map.idx(p.x, p.y)
 			visible[i] = true
 			explored[i] = true
+	if visible.size() != previous_count:
+		visibility_revision += 1
 
 
 ## S2: große Gebäude (Burg/HQ) belegen zusätzlich ihre 3 Extension-Knoten oben-

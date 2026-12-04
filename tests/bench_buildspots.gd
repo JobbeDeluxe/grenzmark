@@ -67,6 +67,13 @@ func _initialize() -> void:
 		"Der Suchbereich deckt sichtbare Knoten in erhöhter Lage ab")
 
 	# 80×96 Knoten simulieren 1280×720 nahe der größten Zoomdistanz.
+	var wide_view := Rect2(-2560, -1440, 5120, 2880)
+	var capped := renderer._spot_view_rect(wide_view, Vector2.ZERO)
+	check(capped.size == MapRenderer.SPOT_VIEW_MAX_SIZE and capped.get_center() == Vector2.ZERO,
+		"Bei weiter Zoomdistanz ist die Bauhilfe auf die Bildschirmmitte begrenzt")
+	var near_view := Rect2(-700, -400, 1400, 800)
+	check(renderer._spot_view_rect(near_view, Vector2.ZERO) == near_view,
+		"Naher Zoom zeigt weiterhin die Bauhilfe im gesamten Ausschnitt")
 	var wide := Rect2i(40, 16, 80, 96)
 	focus = map.node_world(86, 70)
 	renderer._update_build_spots(wide, focus, 0)
@@ -91,6 +98,16 @@ func _initialize() -> void:
 	renderer.visits.clear()
 	renderer._update_build_spots(wide, new_center)
 	check(renderer.visits.is_empty(), "Ein vorbereiteter Ausschnitt benötigt keinen neuen Scan")
+	renderer.fog_enabled = true
+	var fog_view := Rect2(map.node_world(80, 60), Vector2(260, 200))
+	renderer._update_fog_chunks(fog_view)
+	var fog_block := renderer._fog_chunk_range.position
+	var fog_chunk = renderer._fog_chunks[fog_block].node
+	var fog_signature: Vector2i = renderer._fog_chunks[fog_block].signature
+	state.reveal_around(80, 60, 2)
+	renderer._update_fog_chunks(fog_view)
+	check(renderer._fog_chunks[fog_block].node == fog_chunk and renderer._fog_chunks[fog_block].signature != fog_signature,
+		"Sichtänderung erneuert die vorhandene Nebelfläche")
 	renderer.free()
 	print("Bauhilfe-Tests: %d Fehler" % failures)
 	quit(0 if failures == 0 else 1)
