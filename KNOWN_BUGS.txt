@@ -4,10 +4,16 @@ Format: [Datum] (Status) Titel — Beschreibung / Verdacht / mögliche Lösung
 Status: OFFEN | IN ARBEIT | BEHOBEN
 
 [2026-12-04] (KORREKTUR GEPRÜFT, SPIELTEST OFFEN) Bauhilfe bei weitem Zoom (#72)
-  Im Spieltest lud die Bauhilfe weit herausgezoomt langsam von links oben in Zeilen.
-  Kleine Blöcke werden nun nach Abstand zur Bildschirmmitte priorisiert und bei
-  ruhender Kamera vorbereitet. Abnahme: Leertaste bei kleinster Zoomstufe drücken,
-  weit schwenken und auf zügige Markierungen in der neuen Mitte achten.
+  Trotz Priorisierung der Mitte blieb die Bauhilfe beim Schwenken weit draußen
+  unspielbar. Jeder Marker wurde gegen alle sichtbaren Bäume geprüft. Die
+  Bauhilfe bleibt jetzt bei weitem Zoom auf die Bildmitte begrenzt und jeder
+  Marker prüft nur Bäume in seiner Nähe. Grenzsteine und Nebelflächen werden
+  beim Schwenken wiederverwendet. Abnahme auf einem großen Waldgebiet.
+
+[2026-12-04] (BEHOBEN IM QUELLSTAND, SPIELTEST OFFEN) Escape öffnete kein Spielmenü
+  Escape pausiert wieder und bietet Fortsetzen, Speichern, Laden, Einstellungen,
+  Hauptmenü und Beenden. Offene Dialoge und aktive Baumodi werden zuerst
+  geschlossen. Beim Beenden bleibt die bestehende Speicherabfrage wirksam.
 
 [2026-12-04] (BEHOBEN) Planierer und Bauarbeiter an der HQ-Flagge (#82)
   Der Spieltest für 0.0.3-dev bestätigt den Weg aus der HQ-Tür und wieder hinein.

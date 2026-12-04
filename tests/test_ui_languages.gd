@@ -60,6 +60,33 @@ func run() -> void:
 	TranslationServer.set_locale("de")
 	world.refresh_language()
 	check(world._save_signature() == signature, "Sprache verändert Spielstand")
+	var escape := InputEventKey.new()
+	escape.keycode = KEY_ESCAPE
+	escape.pressed = true
+	world.paused = false
+	world._unhandled_input(escape)
+	check(world._pause_panel.visible and world.paused, "Escape öffnet das Spielmenü und pausiert")
+	var save_button: Button
+	var quit_button: Button
+	for button in world._pause_panel.find_children("*", "Button", true, false):
+		if button.text == "Speichern": save_button = button
+		if button.text == "Beenden": quit_button = button
+	check(save_button != null and quit_button != null, "Spielmenü bietet Speichern und Beenden")
+	if save_button != null:
+		save_button.pressed.emit()
+		check(world._saveload_panel.visible, "Speichern im Spielmenü öffnet den Dialog")
+		world._unhandled_input(escape)
+		check(not world._saveload_panel.visible and world._pause_panel.visible,
+			"Escape schließt zuerst den Speicherdialog")
+	if quit_button != null:
+		quit_button.pressed.emit()
+		check(world._leave_dialog.visible and world._leave_target == "quit", "Beenden fragt nach Speichern")
+		world._leave_dialog.hide()
+		world._cancel_leave()
+		check(world._pause_panel.visible and world.paused, "Abbrechen kehrt ins Pausenmenü zurück")
+	world._unhandled_input(escape)
+	check(not world._pause_panel.visible and not world.paused, "Zweites Escape setzt die Partie fort")
+	world.paused = true
 	world._request_leave("menu")
 	check(world._leave_dialog.visible and not world.left, "Neue Partie muss Rückfrage zeigen")
 	world._leave_dialog.hide()

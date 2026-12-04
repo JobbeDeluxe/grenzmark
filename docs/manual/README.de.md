@@ -21,7 +21,7 @@ Du verwaltest Gebäude und Transportwege. Arbeiter gehen automatisch zum Arbeits
 
 1. Neues Spiel wählen. Kartengröße, Typ und Gegner einstellen. Zum Einstieg eignet sich eine flache Karte ohne Gegner. Der teilbare Welt-Seed beschreibt die erzeugte Welt; DEVMAP ist eine besondere Testkarte.
 2. Spiel starten. Das Hauptquartier (HQ) enthält anfängliche Waren, Arbeiter und Soldaten. Wenn Arbeiter und Träger ausrücken, laufen sie durch die HQ-Tür zur Flagge. H zentriert die Kamera auf dem HQ. Rechts/Mitte ziehen verschiebt die Karte, das Mausrad zoomt.
-3. Leertaste drücken oder die Bauhilfe unten wählen. Marker zeigen Plätze für Flaggen, kleine/mittlere/große Gebäude, Minen und Häfen. Bei ruhender Kamera bereitet das Spiel die Marker vor. Beim Schwenken oder weiten Herauszoomen erscheinen neue Marker zuerst nahe der Bildschirmmitte. Bauen erfordert eigenes Gebiet; ein Grenzknoten allein reicht nicht aus.
+3. Leertaste drücken oder die Bauhilfe unten wählen. Marker zeigen Plätze für Flaggen, kleine/mittlere/große Gebäude, Minen und Häfen. Bei ruhender Kamera bereitet das Spiel die Marker vor. Weit herausgezoomt zeigt es die Bauhilfe nur rund um die Bildschirmmitte. Schwenke zur gewünschten Stelle oder zoome näher heran, um dort mehr zu sehen. Bauen erfordert eigenes Gebiet; ein Grenzknoten allein reicht nicht aus.
 4. Einen geeigneten Bauplatz anklicken: Das Baufenster filtert passende Gebäude. Mit Holzfäller nahe Bäumen und Sägewerk beginnen. Tooltips zeigen Baukosten und Ein-/Ausgangswaren. Genug Bretter und Steine für diese Versorgungskette zurückhalten.
 5. Jedes Gebäude erhält eine Eingangsflagge. Diese anklicken, Weg bauen wählen und eine mit dem HQ verbundene Flagge anklicken. Das Spiel sucht einen Weg; belegtes oder ungeeignetes Gelände kann die Verbindung verhindern.
 6. Auf Materialien und Arbeiter warten. Auf unebenem Gelände kommt bei größeren Bauplätzen zuerst der Planierer mit der Schaufel. Danach baut der Bauarbeiter mit dem Hammer. Beide laufen von der Flagge zur Arbeitsstelle und nach getaner Arbeit zurück zur Flagge. Produktionsarbeiter wie der Müller laufen von der Flagge bis zum Gebäudeeingang, bevor sie ihre Arbeit aufnehmen. Ein Gebäudeklick zeigt Status, gelieferte Baustoffe und Warnungen.
@@ -79,7 +79,8 @@ Hauptmenü: Neues Spiel, Spiel laden, Einstellungen, Handbuch, Beenden. Einstell
 
 Im Spiel gruppiert die untere Leiste Bauen, Verwaltung und System. Auswahl öffnet Gebäude-, Flaggen- und Straßenfenster. Titel lassen sich ziehen; Schaltflächen klappen Fenster ein oder schließen sie. Rechtsklick im Fenster schließt es. Minimap-Klick zentriert die Kamera.
 
-- B: Baufenster. Leertaste: Bauplätze. 1: Flaggenmodus. 2: Straßenmodus. 9/Entf: Abriss. 0/Escape: Abbrechen/Auswahl und Fenster schließen.
+- B: Baufenster. Leertaste: Bauplätze. 1: Flaggenmodus. 2: Straßenmodus. 9/Entf: Abriss. 0: Fenster schließen und zur Auswahl zurückkehren.
+- Escape: Spielmenü öffnen oder fortsetzen. Speichern-/Ladendialoge, Einstellungen und aktive Baumodi werden zuerst geschlossen.
 - S: Einstellungen. I: Inventur. M: Minimap. H: HQ. Y: Oberfläche aus/ein.
 - F: Nebel. K: KI an/aus. J: Gegner-KI wechseln. P: Produktion des ausgewählten Gebäudes stoppen/fortsetzen.
 - Pause: Simulation pausieren/fortsetzen. + / -: Geschwindigkeit (0,25×–8×).
@@ -92,7 +93,9 @@ Verwaltung bietet Gebäude, Statistik, Werkzeuge, Militär, Verteilung und Trans
 
 Im Hauptmenü Einstellungen öffnen oder im Spiel S drücken. Bei Sprache / Language Deutsch oder English wählen. Die Texte wechseln sofort, die Wahl bleibt nach Neustart erhalten. Spielstandnamen und Welt-Codes werden nicht übersetzt. Andere Einstellungen/Startoptionen können andere Speicherregeln haben.
 
-Speichern/F5 öffnet die Namenswahl; derselbe Name überschreibt denselben Slot. F2 nutzt den letzten Namen oder den Schnellspeicher. Laden/F9 zeigt vorhandene Stände; Laden ersetzt die aktuelle Partie. Vorher speichern, wenn der Fortschritt erhalten bleiben soll. Löschen im Browser entfernt diesen Spielstand.
+Escape pausiert die Partie und öffnet das Spielmenü mit Fortsetzen, Speichern, Laden, Einstellungen, Hauptmenü und Beenden. Speichern im Spielmenü oder F5 während der Partie öffnet die Namenswahl; derselbe Name überschreibt denselben Slot. F2 nutzt den letzten Namen oder den Schnellspeicher. Laden/F9 zeigt vorhandene Stände; Laden ersetzt die aktuelle Partie. Vorher speichern, wenn der Fortschritt erhalten bleiben soll. Löschen im Browser entfernt diesen Spielstand.
+
+![Das Spielmenü nach Escape](pause-de.png)
 
 Beim Wechsel ins Hauptmenü oder Schließen des Fensters mit ungespeicherten Änderungen pausiert die Simulation und fragt nach. Speichern und verlassen sichert im letzten Slot oder Schnellspeicher und verlässt anschließend die Partie. Nicht speichern verwirft Fortschritt seit dem letzten Speichern. Abbrechen stellt Spiel und vorherigen Pausenzustand wieder her. Scheitert Speichern, bleibt das Spiel offen. Ein unveränderter gespeicherter Stand benötigt keine Rückfrage. Erzwungenes Prozessende oder Stromausfall können keinen Dialog anzeigen.
 
