@@ -74,7 +74,7 @@ and user interface code.
 See [ROADMAP.md](ROADMAP.md) for the plan and [KNOWN_BUGS.txt](KNOWN_BUGS.txt) for
 known problems. These documents are currently in German.
 
-**Language:** The current development build **0.0.2-dev** supports German and
+**Language:** The current development build **0.0.3-dev** supports German and
 English, switchable in Settings and remembered after restarting. The published
 v0.0.1 download remains German. See the [player manual](docs/manual/README.md)
 for the current controls, menus and game mechanics.
@@ -120,10 +120,10 @@ Run the headless core tests:
 Current expected result (the test output is German):
 
 ```text
-== Ergebnis: 1126 ok, 0 fehlgeschlagen ==
+== Ergebnis: 1148 ok, 0 fehlgeschlagen ==
 ```
 
-This means 1126 checks passed and none failed. The count grows as tests are added.
+This means 1148 checks passed. The count grows as tests are added.
 Release build instructions: [docs/RELEASES.md](docs/RELEASES.md) (German).
 
 ## Controls

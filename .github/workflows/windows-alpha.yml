@@ -10,6 +10,8 @@ on:
       - 'scripts/build_windows.ps1'
       - 'export_presets.cfg'
       - 'project.godot'
+      - 'assets/units/**'
+      - 'assets/ui/ranks/**'
 
 permissions:
   contents: read

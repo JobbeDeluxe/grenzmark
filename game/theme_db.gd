@@ -502,10 +502,17 @@ static func ship_build_offset() -> Vector2:
 # Optionales Sprite-Sheet je Einheitstyp: assets/units/<kind>.png
 # Raster: ANIM_FRAMES Spalten (Lauf-Phasen) x 6 Zeilen (Weg-Richtungen:
 # NE, E, SE, SW, W, NW). Zellgroesse wird aus der
-# Bildgröße abgeleitet. kind = "carrier" | "worker" | "soldier" | "builder".
+# Bildgröße abgeleitet. kind = "carrier" | "worker" | "soldier" | "builder" | "planer".
 # Fehlt das Sheet, zeichnet der UnitRenderer die Platzhalter-Figur.
 const ANIM_FRAMES := 4
 const ANIM_DIRS := 6
+
+
+static func worker_sprite_kind(job: int) -> String:
+	match job:
+		Jobs.PLANER: return "planer"
+		Jobs.BUILDER: return "builder"
+		_: return "worker"
 
 
 ## Pro Spieler eigenes Lauf-Sheet möglich: <kind>_<owner>.png (z. B. soldier_1.png).

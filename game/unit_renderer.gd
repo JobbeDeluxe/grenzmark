@@ -31,8 +31,7 @@ func _process(delta: float) -> void:
 	queue_redraw()
 
 
-## Einheit zeichnen: gerichtetes Sprite-Sheet (pro Spieler eigenes PNG) wenn
-## vorhanden, sonst Platzhalter-Figur in der Spielerfarbe.
+## Einheit zeichnen: gerichtetes Sprite-Sheet, vorhandene Einzelpose oder Platzhalter.
 func _unit(kind: String, p: Vector2, facing: Vector2, owner := 0, carrying := -1) -> void:
 	_unit_scaled(kind, p, facing, owner, carrying, GameTheme.unit_size())
 
@@ -40,11 +39,14 @@ func _unit(kind: String, p: Vector2, facing: Vector2, owner := 0, carrying := -1
 func _unit_scaled(kind: String, p: Vector2, facing: Vector2, owner := 0,
 		carrying := -1, target_h := 18.0) -> void:
 	var tex := GameTheme.unit_texture(kind, owner)
+	var still := tex == null
+	if still:
+		tex = GameTheme.unit_texture(kind + "_still", owner)
 	if tex == null:
 		_figure(p, GameTheme.player_color(owner), carrying)
 		return
-	var cols := GameTheme.ANIM_FRAMES
-	var rows := GameTheme.ANIM_DIRS
+	var cols := 1 if still else GameTheme.ANIM_FRAMES
+	var rows := 1 if still else GameTheme.ANIM_DIRS
 	var cw := float(tex.get_width()) / cols    # Zellengröße im Sheet
 	var ch := float(tex.get_height()) / rows
 	# Auf Ziel-Höhe skalieren (Config), damit große PNGs nicht riesig wirken.
@@ -52,10 +54,17 @@ func _unit_scaled(kind: String, p: Vector2, facing: Vector2, owner := 0,
 	var dw := cw * sc
 	var dh := ch * sc
 	var moving := facing.length() > 0.01
-	var diri := _dir6(facing) if moving else 2  # 2 = SE/front-ish idle pose.
-	var frame := (int(_anim_time * 7.0) % cols) if moving else 0
-	var region := Rect2(frame * cw, diri * ch, cw, ch)
-	draw_texture_rect_region(tex, Rect2(p.x - dw * 0.5, p.y - dh, dw, dh), region)
+	if still:
+		var bob := absf(sin(_anim_time * 9.0)) * 0.7 if moving else 0.0
+		var flip := -1.0 if facing.x < -0.01 else 1.0
+		draw_set_transform(p - Vector2(0, bob), 0.0, Vector2(flip, 1))
+		draw_texture_rect(tex, Rect2(-dw * 0.5, -dh, dw, dh), false)
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	else:
+		var diri := _dir6(facing) if moving else 2
+		var frame := (int(_anim_time * 7.0) % cols) if moving else 0
+		var region := Rect2(frame * cw, diri * ch, cw, ch)
+		draw_texture_rect_region(tex, Rect2(p.x - dw * 0.5, p.y - dh, dw, dh), region)
 	if carrying >= 0:
 		var gt := GameTheme.good_texture(carrying)
 		if gt != null:
@@ -364,7 +373,7 @@ func _draw_construction() -> void:
 			_draw_planing_site(ground)
 			if economy.has_build_figure(bs):
 				var wp := economy.build_figure_world(bs)
-				_unit("worker", wp, economy.build_figure_facing(bs), bs.bld.owner)
+				_unit("planer", wp, economy.build_figure_facing(bs), bs.bld.owner)
 				_occlude(wp)  # hinter davorstehenden Gebäuden (z. B. HQ) verdecken (#64)
 			continue
 
@@ -396,7 +405,7 @@ func _draw_construction() -> void:
 		# auf dem Anmarsch) — solange die Baustelle besetzt ist.
 		if economy.has_build_figure(bs):
 			var wp := economy.build_figure_world(bs)
-			_unit("worker", wp, economy.build_figure_facing(bs), bs.bld.owner)
+			_unit("builder", wp, economy.build_figure_facing(bs), bs.bld.owner)
 			_occlude(wp)  # hinter davorstehenden Gebäuden (z. B. HQ) verdecken (#64)
 
 
@@ -575,13 +584,14 @@ func _draw_marchers() -> void:
 			p = flag.lerp(door, m.dt)
 			facing = (door - flag) if m.dphase == Economy.D_IN else (flag - door)
 		if m.purpose_carrier:
-			if m.car_road != null and m.car_road.waterway:
+			if m.car_road != null and m.car_road.waterway and m.dphase == Economy.D_NONE:
 				_unit_scaled("boat_carrier", p, facing, m.attacker_owner, -1,
 					GameTheme.boat_carrier_size())
 			else:
 				_unit("carrier", p, facing, m.attacker_owner)
 		elif m.purpose_worker or m.purpose_return:
-			_unit("worker", p, facing, m.attacker_owner)
+			var kind := GameTheme.worker_sprite_kind(m.person_job)
+			_unit(kind, p, facing, m.attacker_owner)
 		else:
 			_unit_tex(GameTheme.soldier_rank_texture(m.rank, m.attacker_owner),
 				p, facing, m.attacker_owner)  # eigenes Rang-Sprite (#52/#28)

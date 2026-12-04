@@ -126,6 +126,7 @@ class Marcher:
 	# Arbeiter-Anmarsch vom HQ (besetzt ein Gebäude):
 	var purpose_worker := false
 	var work_bidx := -1
+	var person_job := -1
 	# Bauarbeiter-Rückweg zur HQ-Tür (nach fertigem Bau): läuft hin und verschwindet.
 	var purpose_return := false
 	# Soldaten bleiben bis zur tatsächlichen Ankunft unterwegs (#73).
@@ -1322,13 +1323,15 @@ func _regulate_garrisons() -> void:
 
 ## Soldaten ausbilden, Marschierende bewegen, neue Soldaten entsenden.
 func _tick_soldiers() -> void:
+	if hq_flag >= 0:
+		_soldier_timer -= 1
+		if _soldier_timer <= 0:
+			_soldier_timer = SOLDIER_TICKS
+			_try_recruit()
+	# Zivile Märsche laufen auch auf Karten mit ausschließlich gegnerischen HQs.
+	_tick_marchers()
 	if hq_flag < 0:
 		return
-	_soldier_timer -= 1
-	if _soldier_timer <= 0:
-		_soldier_timer = SOLDIER_TICKS
-		_try_recruit()
-	_tick_marchers()
 	_regulate_garrisons()
 	if soldiers <= 0:
 		return
@@ -1362,7 +1365,7 @@ func _tick_soldiers() -> void:
 		if send_rank < 0:
 			continue
 		m.rank = send_rank
-		_set_soldier_door(m, state.buildings[hq_idx], D_OUT, 1.0)
+		_set_marcher_door(m, state.buildings[hq_idx], D_OUT, 1.0)
 		_inc_soldiers[i] = inc + 1
 		marchers.append(m)
 		return
@@ -1401,9 +1404,9 @@ func _tick_marchers() -> void:
 				_resolve_attack(m)
 				done.append(m)
 			continue
-		if _is_soldier_marcher(m) and m.dphase != D_NONE:
+		if m.dphase != D_NONE:
 			if m.dphase == D_IN:
-				if not _soldier_target_valid(m):
+				if _is_soldier_marcher(m) and not _soldier_target_valid(m):
 					if not _redirect_soldier_home(m, m.door_flag):
 						done.append(m)
 					else:
@@ -1417,6 +1420,9 @@ func _tick_marchers() -> void:
 				m.dt = maxf(0.0, m.dt - DOOR_SPEED)
 				if m.dt <= 0.0:
 					m.dphase = D_NONE
+					if m.purpose_carrier and m.route.size() == 1:
+						_arrive_marcher(m)
+						done.append(m)
 			continue
 		# Keine Geistermärsche über inzwischen entfernte/geteilte Straßen.
 		if _is_soldier_marcher(m) and (m.leg >= m.route.size() - 1 \
@@ -1435,9 +1441,13 @@ func _tick_marchers() -> void:
 			if m.leg >= m.route.size() - 1:
 				if _is_soldier_marcher(m):
 					if _soldier_target_valid(m):
-						_set_soldier_door(m, m.target_bld, D_IN, 0.0)
+						_set_marcher_door(m, m.target_bld, D_IN, 0.0)
 					elif not _redirect_soldier_home(m, m.route.back()):
 						done.append(m)
+				elif (m.purpose_return and m.target_bld != null
+						and state.buildings.get(state.map.idx(m.target_bld.pos.x, m.target_bld.pos.y)) == m.target_bld
+						and m.target_bld.owner == m.attacker_owner):
+					_set_marcher_door(m, m.target_bld, D_IN, 0.0)
 				else:
 					_arrive_marcher(m)
 					done.append(m)
@@ -1509,7 +1519,7 @@ func _is_soldier_marcher(m: Marcher) -> bool:
 	return not (m.attack or m.purpose_carrier or m.purpose_worker or m.purpose_return)
 
 
-func _set_soldier_door(m: Marcher, b: WorldState.Building, phase: int, progress: float) -> void:
+func _set_marcher_door(m: Marcher, b: WorldState.Building, phase: int, progress: float) -> void:
 	m.door_pos = b.pos
 	m.door_flag = b.flag_pos
 	m.door_def = b.def_id
@@ -1533,7 +1543,7 @@ func _send_soldier_home(b: WorldState.Building, rank: int) -> void:
 	m.purpose_reserve = true
 	if not _redirect_soldier_home(m, b.flag_pos):
 		return  # Ohne Straßenverbindung bleibt die verlustfreie Rückbuchung.
-	_set_soldier_door(m, b, D_OUT, 1.0)
+	_set_marcher_door(m, b, D_OUT, 1.0)
 	marchers.append(m)
 
 
@@ -1552,7 +1562,7 @@ func _redirect_soldier_home(m: Marcher, flag: Vector2i) -> bool:
 	m.leg = 0
 	m.pos = 0.0
 	if flag == m.target_bld.flag_pos:
-		_set_soldier_door(m, m.target_bld, D_IN, 0.0)
+		_set_marcher_door(m, m.target_bld, D_IN, 0.0)
 		return true
 	if m.route.size() < 2 or not _load_leg(m):
 		_reserve_add(m.rank)
@@ -1753,13 +1763,13 @@ func _return_boat(owner: int) -> void:
 	hq_stock[Goods.BOAT] = int(hq_stock.get(Goods.BOAT, 0)) + 1
 
 
-## Flaggenposition des HQ eines Besitzers (nicht der Gebäudeknoten!).
-func _hq_flag_pos(owner := 0) -> Vector2i:
+## Hauptquartier des Besitzers, falls vorhanden.
+func _hq_building(owner: int) -> WorldState.Building:
 	for i in state.buildings:
 		var b: WorldState.Building = state.buildings[i]
 		if b.is_hq and b.owner == owner:
-			return b.flag_pos
-	return Vector2i(-1, -1)
+			return b
+	return null
 
 
 ## Eine Straßenteilung verarbeiten: den bestehenden Träger der alten Straße auf das
@@ -1830,14 +1840,14 @@ func _tick_dispatch() -> void:
 ## Schickt einen Träger vom HQ zur neuen Straße. OHNE HQ-Verbindung passiert
 ## nichts — die Straße bleibt unbesetzt, bis sie (später) verbunden ist.
 func _dispatch_carrier(c: Carrier) -> void:
-	var hq := _hq_flag_pos(c.road.owner)
-	if hq.x < 0:
+	var hq := _hq_building(c.road.owner)
+	if hq == null:
 		return
 	var best: Array[Vector2i] = []
 	var best_end := 0
 	for endi in [0, 1]:
 		var rp := c.road.a if endi == 0 else c.road.b
-		var rt := state.find_route(hq, rp)
+		var rt := state.find_route(hq.flag_pos, rp)
 		if rt.size() >= 1 and (best.is_empty() or rt.size() < best.size()):
 			best = rt
 			best_end = endi
@@ -1857,9 +1867,6 @@ func _dispatch_carrier(c: Carrier) -> void:
 			return
 		c.has_boat = true
 	c.dispatched = true
-	if best.size() < 2:
-		_activate_carrier(c.road, best_end)  # HQ-Flagge ist schon das Straßenende
-		return
 	var m := Marcher.new()
 	m.purpose_carrier = true
 	m.attacker_owner = c.road.owner
@@ -1867,9 +1874,10 @@ func _dispatch_carrier(c: Carrier) -> void:
 	m.car_end = best_end
 	m.route = best
 	m.leg = 0
-	if not _load_leg(m):
+	if best.size() > 1 and not _load_leg(m):
 		c.dispatched = false  # Etappe nicht ladbar → später neu versuchen
 		return
+	_set_marcher_door(m, hq, D_OUT, 1.0)
 	marchers.append(m)
 
 
@@ -1886,7 +1894,7 @@ func _road_between(a: Vector2i, b: Vector2i) -> Array[Vector2i]:
 
 
 func marcher_world(m: Marcher) -> Vector2:
-	if _is_soldier_marcher(m) and m.dphase != D_NONE:
+	if m.dphase != D_NONE:
 		return state.map.node_world(m.door_flag.x, m.door_flag.y).lerp(
 			state.map.node_world(m.door_pos.x, m.door_pos.y), m.dt)
 	if m.attack:
@@ -1901,7 +1909,7 @@ func marcher_world(m: Marcher) -> Vector2:
 
 
 func marcher_facing(m: Marcher) -> Vector2:
-	if _is_soldier_marcher(m) and m.dphase != D_NONE:
+	if m.dphase != D_NONE:
 		var delta := state.map.node_world(m.door_pos.x, m.door_pos.y) \
 			- state.map.node_world(m.door_flag.x, m.door_flag.y)
 		return delta if m.dphase == D_IN else -delta
@@ -2023,13 +2031,13 @@ func toggle_production(bld: WorldState.Building) -> bool:
 
 ## Schickt einen Arbeiter vom HQ, der das Gebäude besetzt (dann läuft Produktion).
 func _dispatch_worker(bs: BState) -> void:
-	var hq := _hq_flag_pos(bs.bld.owner)
+	var hq := _hq_building(bs.bld.owner)
 	var w := state.map.width
-	if hq.x < 0:
+	if hq == null:
 		bs.staffed = true   # keine HQ (z. B. Testkarte ohne Lager) → sofort besetzen
 		bs.worker_sent = true
 		return
-	var route := state.find_route(hq, Vector2i(bs.flag_idx % w, bs.flag_idx / w))
+	var route := state.find_route(hq.flag_pos, Vector2i(bs.flag_idx % w, bs.flag_idx / w))
 	if route.size() < 2:
 		# Noch nicht ans HQ-Netz angeschlossen: NICHT sofort besetzen, sondern
 		# erneut versuchen, sobald eine Straße liegt — der Arbeiter soll sichtbar
@@ -2053,11 +2061,13 @@ func _dispatch_worker(bs: BState) -> void:
 	m.purpose_worker = true
 	m.attacker_owner = bs.bld.owner
 	m.work_bidx = bs.idx
+	m.person_job = bs.person_job
 	m.route = route
 	m.leg = 0
 	if not _load_leg(m):
 		bs.staffed = true
 		return
+	_set_marcher_door(m, hq, D_OUT, 1.0)
 	marchers.append(m)
 
 
@@ -2253,19 +2263,22 @@ func _tick_construction(bs: BState) -> void:
 		dirty = true
 
 
-## Bauarbeiter kehrt nach fertigem Bau von der Baustellenflagge zum HQ zurück.
+## Planierer und Bauarbeiter kehren nach ihrer Arbeit von der Baustellenflagge zum HQ zurück.
 func _dispatch_builder_return(bs: BState) -> void:
 	if not bs.staffed:
 		return  # war nie wirklich da (Fallback-Besetzung) → kein Rückläufer
-	var hq := _hq_flag_pos()
-	if hq.x < 0:
+	var hq := _hq_building(bs.bld.owner)
+	if hq == null:
 		return
 	var w := state.map.width
-	var route := state.find_route(Vector2i(bs.flag_idx % w, bs.flag_idx / w), hq)
+	var route := state.find_route(Vector2i(bs.flag_idx % w, bs.flag_idx / w), hq.flag_pos)
 	if route.size() < 2:
 		return
 	var m := Marcher.new()
 	m.purpose_return = true
+	m.target_bld = hq
+	m.person_job = Jobs.PLANER if bs.planing else Jobs.BUILDER
+	m.attacker_owner = bs.bld.owner
 	m.route = route
 	m.leg = 0
 	if not _load_leg(m):

@@ -8,6 +8,10 @@ Status: OFFEN | IN ARBEIT | BEHOBEN
   Beim Schwenken bleiben überlappende Blöcke im Cache. Im Spiel prüfen:
   Leertaste einschalten, bei großem Reich schwenken und zoomen.
 
+[2026-12-04] (BEHOBEN IM QUELLSTAND, SPIELTEST OFFEN) Zivile Figuren an der HQ-Flagge (#82)
+  Arbeiter und Träger laufen von der HQ-Tür zur Flagge. Planierer und Bauarbeiter
+  laufen auf dem Rückweg von der Flagge bis zur Tür.
+
 [2026-12-03] (BEHOBEN IM ENTWICKLUNGSSTAND) Verlassen ohne Speicherabfrage (#71)
   Hauptmenü/Fensterschließen fragt bei Änderungen nach Speichern/Verwerfen/Abbrechen.
   Der Dialog pausiert; Fehler beim Schreiben hält die Partie offen. Unveränderte
@@ -43,6 +47,10 @@ Status: OFFEN | IN ARBEIT | BEHOBEN
   Alle Berufe/Ränge prüfen; Phasen, sechs Richtungen, Fußanker und nahtlosen Loop
   verbessern. Neuer Gefreiter nach Spielerfreigabe in Hellblau/Rot integriert;
   weitere Berufe und Rang-Sheets bleiben offen.
+  2026-12-04: Planierer, Bauarbeiter und allgemeine Produktionsarbeiter haben
+  je vier Laufphasen in sechs Richtungen. Die vorhandenen Einzelposen bleiben
+  als Ersatzgrafiken verfügbar. Berufsspezifische Produktionsgrafiken und die
+  Überarbeitung der vorhandenen Soldatenanimationen bleiben offen.
 
 
 [2026-06-24] (BEHOBEN) Abriss eines Militärgebäudes verschluckte die Garnison

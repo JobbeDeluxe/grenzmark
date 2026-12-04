@@ -1,9 +1,13 @@
 # Versionsstände
 
-## Noch nicht veröffentlicht — Ziel v0.0.2
+## 0.0.3-dev — Entwicklungsstand (2026-12-04)
 
 - Fehlende UI-Rangabzeichen und bestehende Rang-Sprites 1–4 in Blau/Rot ins
   Repository aufgenommen; verhindert Ersatzflächen im Wachhaus-UI.
+- Planierer, Bauarbeiter und Produktionsarbeiter haben Laufgrafiken in sechs
+  Blickrichtungen. Auf dem An- und Rückmarsch bleibt der Bauberuf sichtbar (#74).
+- Zivile Figuren verlassen das HQ sichtbar durch die Tür. Planierer und
+  Bauarbeiter laufen bei ihrer Rückkehr von der Flagge bis zur HQ-Tür (#82).
 - Deutsche und englische README mit Sprachlinks und Mitmach-Anleitung.
 - Deutsch/Englisch in Menü und Spiel umschaltbar, dauerhaft gespeichert; Katalog
   für Menüs, Waren, Gebäude, Berufe, Ränge, Status und Meldungen (#76).
@@ -13,7 +17,6 @@
   Speicherfehler verhindert das Schließen (#71).
 - Die Bauhilfe lädt Bauplätze beim Schwenken blockweise für den sichtbaren
   Kartenausschnitt nach (#72).
-- Stand 0.0.2-dev; Veröffentlichung und Tag bleiben ausdrücklich dem Projektinhaber vorbehalten.
 
 ## v0.0.1 — Alpha (2026-12-01)
 

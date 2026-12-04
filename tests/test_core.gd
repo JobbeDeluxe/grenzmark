@@ -1823,6 +1823,12 @@ func _test_asset_files() -> void:
 	for rank in range(Economy.SOLDIER_RANKS):
 		_check(GameTheme.rank_badge_texture(rank) != null,
 			"UI-Rangabzeichen ladbar: %s" % Economy.RANK_NAMES[rank])
+		for owner in range(2):
+			var suffix := "_1" if owner == 1 else ""
+			var path := "res://assets/units/soldier_rank%d%s.png" % [rank, suffix]
+			var texture := GameTheme.soldier_rank_texture(rank, owner)
+			_check(ResourceLoader.exists(path) and texture != null,
+				"Rang-Sheet ladbar: %d%s" % [rank, suffix])
 		if rank > 0:
 			for suffix in ["", "_1"]:
 				_check(FileAccess.file_exists("res://assets/units/soldier_rank%d%s.png" % [rank, suffix]),
@@ -1834,6 +1840,16 @@ func _test_asset_files() -> void:
 			_check(image.get_width() == 1024 and image.get_height() == 1536,
 				"Gefreiter: Raster 4 × 6 mit 256-Pixel-Zellen")
 			_check(image.get_pixel(0, 0).a == 0.0, "Gefreiter: transparenter Hintergrund")
+	for job in [Jobs.PLANER, Jobs.BUILDER, Jobs.HELPER]:
+		var kind := GameTheme.worker_sprite_kind(job)
+		var sheet := GameTheme.unit_texture(kind)
+		var cell_size := 96
+		_check(sheet != null and sheet.get_width() == cell_size * GameTheme.ANIM_FRAMES
+			and sheet.get_height() == cell_size * GameTheme.ANIM_DIRS,
+			"Arbeiter-Sheet mit vier Phasen in sechs Richtungen: %s" % kind)
+		var texture := GameTheme.unit_texture(kind + "_still")
+		_check(texture != null and texture.get_width() == cell_size and texture.get_height() == cell_size,
+			"Einzelpose ladbar: %s" % kind)
 	for id in ["water", "meadow", "mountain", "mountain_meadow", "sand", "swamp", "snow"]:
 		_check(FileAccess.file_exists("res://assets/terrain/%s.png" % id),
 			"Terrain-Textur vorhanden: %s" % id)
@@ -3496,8 +3512,27 @@ func _test_planer() -> void:
 	# Während des Planierens wird kein Baustoff angefordert; der Planierer (Schaufel)
 	# wird aus dem Lager rekrutiert.
 	var shovel_before: int = eco.hq_stock.get(Goods.SHOVEL, 0)
+	var saw_planer_on_road := false
+	var saw_planer_leave_hq := false
+	var saw_carrier_leave_hq := false
 	for t in 40:
 		eco.tick()
+		if eco.marchers.any(func(m: Economy.Marcher) -> bool:
+			return (m.purpose_worker and m.person_job == Jobs.PLANER and m.dphase == Economy.D_OUT
+				and m.door_pos == hq.pos and m.door_flag == hq.flag_pos)):
+			saw_planer_leave_hq = true
+		if eco.marchers.any(func(m: Economy.Marcher) -> bool:
+			return (m.purpose_carrier and m.car_road == road and m.route.size() == 1
+				and m.dphase == Economy.D_OUT and not eco.carriers[road].active)):
+			saw_carrier_leave_hq = true
+		if eco.marchers.any(func(m: Economy.Marcher) -> bool:
+			return (m.purpose_worker and m.work_bidx == bs_house.idx and m.person_job == Jobs.PLANER
+				and m.dphase == Economy.D_NONE)):
+			saw_planer_on_road = true
+	_check(saw_planer_leave_hq, "Planer: startet an der HQ-Tür und läuft zur Flagge")
+	_check(saw_carrier_leave_hq and eco.carriers[road].active,
+		"Träger: läuft aus der HQ-Tür auf die direkt angeschlossene Straße")
+	_check(saw_planer_on_road, "Planer: Anmarsch behält den Beruf für die Grafik")
 	_check(bs_house.delivered.is_empty(), "Planer: solange planiert wird, kommt kein Material")
 	_check(int(eco.hq_stock.get(Goods.SHOVEL, 0)) < shovel_before,
 		"Planer: Schaufel aus dem Lager verbraucht (Planierer rekrutiert)")
@@ -3533,6 +3568,9 @@ func _test_planer() -> void:
 			break
 	_check(saw_planer_figure, "Planer: sichtbare Planierer-Figur an der Baustelle während der Arbeit")
 	_check(not bs_house.planing, "Planer: Planierphase endet")
+	_check(eco.marchers.any(func(m: Economy.Marcher) -> bool:
+		return m.purpose_return and m.person_job == Jobs.PLANER),
+		"Planer: Rückmarsch behält den Beruf für die Grafik")
 	_check(int(map.get_height(21, 15)) == 10,
 		"Planer: Nachbarknoten auf Bauknoten-Höhe eingeebnet")
 	_check(int(map.get_height(19, 15)) == 10,
@@ -3545,14 +3583,27 @@ func _test_planer() -> void:
 	# Danach läuft der normale Bau (Material + Bauarbeiter) bis zur Fertigstellung; auch
 	# der Bauarbeiter ist während des Baus sichtbar (keine Planierer-Figur mehr).
 	var saw_builder_figure := false
+	var saw_builder_on_road := false
+	var saw_planer_enter_hq := false
 	for t in 6000:
 		eco.tick()
+		if eco.marchers.any(func(m: Economy.Marcher) -> bool:
+			return (m.purpose_return and m.person_job == Jobs.PLANER and m.dphase == Economy.D_IN
+				and m.door_pos == hq.pos and m.door_flag == hq.flag_pos)):
+			saw_planer_enter_hq = true
+		if eco.marchers.any(func(m: Economy.Marcher) -> bool:
+			return m.purpose_worker and m.work_bidx == bs_house.idx and m.person_job == Jobs.BUILDER):
+			saw_builder_on_road = true
 		if house.under_construction and bs_house.staffed and not bs_house.planing \
 				and eco.has_build_figure(bs_house) and not eco.build_figure_is_planer(bs_house):
 			saw_builder_figure = true
 		if not house.under_construction:
 			break
 	_check(saw_builder_figure, "Planer: Bauarbeiter während des Baus sichtbar an der Baustelle")
+	_check(saw_planer_enter_hq, "Planer: läuft auf dem Rückweg sichtbar von der Flagge in die HQ-Tür")
+	_check(saw_builder_on_road and eco.marchers.any(func(m: Economy.Marcher) -> bool:
+		return m.purpose_return and m.person_job == Jobs.BUILDER),
+		"Planer: Bauarbeiter ist auf An- und Rückmarsch als eigener Beruf erkennbar")
 	_check(not house.under_construction, "Planer: nach dem Einebnen wird normal fertiggebaut")
 
 
