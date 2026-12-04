@@ -2,7 +2,7 @@
 
 **English** · [Deutsch](README.de.md)
 
-Documented build: 0.0.2-dev, 2026-12-04. Development version, not a published release. The v0.0.1 download does not contain language switching or the exit prompt described here.
+Documented build: 0.0.3-dev, 2026-12-04. Development version, not a published release. The v0.0.1 download does not contain language switching or the exit prompt described here.
 
 ## Contents
 

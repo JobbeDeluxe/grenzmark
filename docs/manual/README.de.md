@@ -2,7 +2,7 @@
 
 [English](README.md) · **Deutsch**
 
-Dokumentierter Stand: 0.0.2-dev, 2026-12-04. Entwicklungsstand, kein veröffentlichter Release. Der Download v0.0.1 enthält weder die hier beschriebene Sprachwahl noch die Speicherabfrage beim Verlassen.
+Dokumentierter Stand: 0.0.3-dev, 2026-12-04. Entwicklungsstand, kein veröffentlichter Release. Der Download v0.0.1 enthält weder die hier beschriebene Sprachwahl noch die Speicherabfrage beim Verlassen.
 
 ## Inhalt
 

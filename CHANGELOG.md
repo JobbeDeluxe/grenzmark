@@ -1,6 +1,6 @@
 # Versionsstände
 
-## Noch nicht veröffentlicht — Ziel v0.0.2
+## 0.0.3-dev — Entwicklungsstand (2026-12-04)
 
 - Fehlende UI-Rangabzeichen und bestehende Rang-Sprites 1–4 in Blau/Rot ins
   Repository aufgenommen; verhindert Ersatzflächen im Wachhaus-UI.
@@ -17,7 +17,6 @@
   Speicherfehler verhindert das Schließen (#71).
 - Die Bauhilfe lädt Bauplätze beim Schwenken blockweise für den sichtbaren
   Kartenausschnitt nach (#72).
-- Stand 0.0.2-dev; Veröffentlichung und Tag bleiben ausdrücklich dem Projektinhaber vorbehalten.
 
 ## v0.0.1 — Alpha (2026-12-01)
 

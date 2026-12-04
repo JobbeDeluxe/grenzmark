@@ -78,7 +78,7 @@ Godot-Darstellung.
 Details und offene Punkte stehen in [ROADMAP.md](ROADMAP.md). Bekannte Fehler
 stehen in [KNOWN_BUGS.txt](KNOWN_BUGS.txt).
 
-**Sprache:** Der Entwicklungsstand **0.0.2-dev** unterstützt Deutsch und Englisch,
+**Sprache:** Der Entwicklungsstand **0.0.3-dev** unterstützt Deutsch und Englisch,
 umschaltbar in den Einstellungen und nach Neustart gespeichert. Der veröffentlichte
 Download v0.0.1 bleibt deutsch. Das [Spielerhandbuch](docs/manual/README.de.md)
 erklärt die aktuelle Steuerung, Menüs und Spielmechanik.
