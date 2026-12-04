@@ -101,7 +101,7 @@ Handbuch ist im Hauptmenü und in den Spieleinstellungen erreichbar. Der Text wi
 
 HQ = Hauptquartier und Anfangslager. Flagge = Straßenknoten mit Warenpuffer. Garnison = stationierte Soldaten. Reserve = Soldaten im Lager. Eingang/Ausgang = verbrauchte/erzeugte Waren. Vorkommen = abbaubarer Rohstoff der Mine. Welt-Seed = wiederholbare Anfangswelt, kein Spielstand.
 
-Bekannte Grenzen: frühes Alpha-Balancing, KI und Animationen; langsame Bauhilfe bei großen Gebieten; kein Multiplayer; unvollständiger Ton; keine garantierte künftige Spielstandkompatibilität. Das Handbuch beschreibt Grenzmark statt vollständige Übereinstimmung mit den Vorbildern zu versprechen.
+Bekannte Grenzen: frühes Alpha-Balancing, KI und Animationen; kein Multiplayer; unvollständiger Ton; keine garantierte künftige Spielstandkompatibilität. Die Bauhilfe lädt Markierungen beim Schwenken in den sichtbaren Kartenausschnitt nach.
 
 ## Bildbeispiele
 
