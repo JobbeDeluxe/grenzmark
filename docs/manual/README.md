@@ -2,7 +2,7 @@
 
 **English** · [Deutsch](README.de.md)
 
-Documented build: 0.0.3-dev, 2026-12-04. Development version, not a published release. The v0.0.1 download does not contain language switching or the exit prompt described here.
+Documented build: v0.0.3 Alpha, 2026-12-04.
 
 ## Contents
 
@@ -20,7 +20,7 @@ Documented build: 0.0.3-dev, 2026-12-04. Development version, not a published re
 You manage buildings and transport routes. Workers automatically travel to workplaces and perform their jobs; you do not give them individual movement orders.
 
 1. Choose New game. Set map size, type and opponents. A flat map without opponents is a useful starting point. The shareable world seed describes the generated world; DEVMAP is a special test map.
-2. Start the game. Your headquarters (HQ) contains initial goods, workers and soldiers. Workers and carriers leaving the HQ walk through its door to the flag. H centers the camera on the HQ. Drag with the right or middle mouse button to pan, and use the wheel to zoom.
+2. Start the game. The progress bar shows which stage of map generation is running. Your headquarters (HQ) contains initial goods, workers and soldiers. Workers and carriers leaving the HQ walk through its door to the flag. H centers the camera on the HQ. Drag with the right or middle mouse button to pan, and use the wheel to zoom.
 3. Press Space or select the building-site toggle on the bottom bar. Markers identify flag, small/medium/large building, mine and harbor sites. Look for the dock and anchor on the gold harbor marker. The game prepares markers while the camera is still. Far out, markers appear only around the screen center. Pan to the area of interest or zoom in to see more detail. Building requires your territory; a border tile alone is insufficient.
 4. Click a suitable site to open the filtered build menu. Start with a woodcutter near trees and a sawmill. Tooltips show construction costs and production inputs/outputs. Reserve enough boards and stone to finish this supply chain.
 5. Each building receives an entrance flag. Click it, choose Build road and click a flag connected to HQ. The game finds a route; blocked or unsuitable terrain can prevent a connection.
@@ -29,13 +29,15 @@ You manage buildings and transport routes. Workers automatically travel to workp
 
 ![Builder between the headquarters flag and door](hq-door.png)
 
+![Progress bar while generating a map](ladeanzeige-en.png)
+
 ![Builder walking from the flag to the construction site](site-builder.png)
 
 ![Miller on the path from the flag to the mill entrance](site-miller.png)
 
 ![Building-site markers appear in the center first on a flat test map at minimum zoom](bauhilfe-fokus.png)
 
-![Gold harbor marker on the shore beside the other building-site markers](bauhilfe-hafen.png)
+![Gold harbor marker alongside other building-site symbols on a hand-painted test shore](bauhilfe-hafen.png)
 
 ## 2. Roads, workers and goods
 

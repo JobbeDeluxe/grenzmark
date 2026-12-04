@@ -558,6 +558,7 @@ func _on_ui_scale(name: String) -> void:
 
 func _on_new() -> void:
 	World.boot_load = false
+	World.boot_show_loading = true
 	get_tree().change_scene_to_file(WORLD_SCENE)
 
 
@@ -622,6 +623,7 @@ func _refresh_load_list() -> void:
 
 func _start_load(path: String) -> void:
 	World.boot_load = true
+	World.boot_show_loading = true
 	World.boot_load_path = path
 	get_tree().change_scene_to_file(WORLD_SCENE)
 

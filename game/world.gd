@@ -113,6 +113,14 @@ var map_resolved_type := MapGenerator.DEFAULT_MAP_TYPE  # konkret (zufall aufgel
 static var boot_load := false
 ## Pfad des beim Start zu ladenden Spielstands (leer = jüngster).
 static var boot_load_path := ""
+static var boot_show_loading := false
+
+const LoadingJob := preload("res://game/loading_job.gd")
+var _loading_layer: CanvasLayer
+var _loading_bar: ProgressBar
+var _loading_label: Label
+var _loading_thread: Thread
+var _quit_after_loading := false
 
 var _last_save_name := ""
 var _saved_signature := ""
@@ -131,6 +139,19 @@ var _saveload_name_edit: LineEdit
 func _ready() -> void:
 	add_to_group("localized_views")
 	get_tree().auto_accept_quit = false
+	if boot_show_loading:
+		boot_show_loading = false
+		var load_save := boot_load
+		var path := boot_load_path
+		if load_save and path.is_empty():
+			path = SaveManager.latest_path()
+		boot_load = false
+		boot_load_path = ""
+		if load_save:
+			_load_with_progress(path, true)
+		else:
+			_generate_with_progress()
+		return
 	if boot_load:
 		boot_load = false
 		_new_game()   # Grundgerüst, dann laden
@@ -140,6 +161,130 @@ func _ready() -> void:
 			_load_from(path)
 	else:
 		_new_game()
+
+
+func _generate_with_progress() -> void:
+	var size := _resolve_new_game_options()
+	var job := LoadingJob.new()
+	_show_loading("Karte wird erstellt")
+	var generated: MapData = await _wait_loading_job(job, job.generate.bind(size, map_seed_value, _generation_options()))
+	if _quit_after_loading:
+		get_tree().quit()
+		return
+	await _show_loading_setup()
+	if _quit_after_loading:
+		get_tree().quit()
+		return
+	_start_new_world(generated)
+	_finish_loading()
+
+
+func _load_with_progress(path: String, from_menu := false) -> void:
+	if _loading_layer != null:
+		return
+	var job := LoadingJob.new()
+	_show_loading("Spielstand wird geladen")
+	var data: Dictionary = await _wait_loading_job(job, job.read_save.bind(path))
+	if _quit_after_loading:
+		get_tree().quit()
+		return
+	if data.is_empty():
+		_finish_loading()
+		if from_menu:
+			_show_boot_load_error()
+		else:
+			_flash(tr("Spielstand nicht lesbar."))
+		return
+	await _show_loading_setup()
+	if _quit_after_loading:
+		get_tree().quit()
+		return
+	_last_save_name = String(data.get("save_name", _last_save_name))
+	_apply_save_data(data)
+	_saved_signature = _save_signature()
+	_finish_loading()
+
+
+func _show_boot_load_error() -> void:
+	var dialog := AcceptDialog.new()
+	dialog.dialog_text = tr("Spielstand nicht lesbar.")
+	var back := func(): get_tree().change_scene_to_file("res://game/menu.tscn")
+	dialog.confirmed.connect(back)
+	dialog.canceled.connect(back)
+	add_child(dialog)
+	dialog.popup_centered()
+
+
+func _show_loading(title: String) -> void:
+	_loading_layer = CanvasLayer.new()
+	_loading_layer.layer = 20
+	add_child(_loading_layer)
+	var backdrop := ColorRect.new()
+	backdrop.color = Color("1b1610")
+	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	backdrop.mouse_force_pass_scroll_events = false
+	_loading_layer.add_child(backdrop)
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_loading_layer.add_child(center)
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size.x = 360.0 * UISkin.ui_scale()
+	panel.add_theme_stylebox_override("panel", UISkin.panel_style("panel"))
+	center.add_child(panel)
+	var content := VBoxContainer.new()
+	content.add_theme_constant_override("separation", 14)
+	panel.add_child(content)
+	var heading := Label.new()
+	heading.text = title
+	UISkin.apply_label(heading, false, 22)
+	content.add_child(heading)
+	_loading_bar = ProgressBar.new()
+	_loading_bar.custom_minimum_size.y = 25.0
+	var track := StyleBoxFlat.new()
+	track.bg_color = Color("443523")
+	_loading_bar.add_theme_stylebox_override("background", track)
+	var fill := StyleBoxFlat.new()
+	fill.bg_color = Color("af742a")
+	_loading_bar.add_theme_stylebox_override("fill", fill)
+	content.add_child(_loading_bar)
+	_loading_label = Label.new()
+	_loading_label.text = "Bitte warten …"
+	UISkin.apply_label(_loading_label, true, 14)
+	content.add_child(_loading_label)
+
+
+func _wait_loading_job(job: RefCounted, action: Callable) -> Variant:
+	# Mindestens ein Bild mit Ladeanzeige zeichnen, auch bei sehr kurzen Jobs.
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_loading_thread = Thread.new()
+	if _loading_thread.start(action) != OK:
+		return action.call()
+	var last_animation := -1
+	while _loading_thread.is_alive():
+		var progress: Array = job.snapshot()
+		var animation := Time.get_ticks_msec() / 400 % 4
+		if not _quit_after_loading and (progress[0] > _loading_bar.value or animation != last_animation):
+			_loading_bar.value = progress[0]
+			if not String(progress[1]).is_empty():
+				_loading_label.text = tr(progress[1]) + ".".repeat(animation)
+			last_animation = animation
+		await get_tree().process_frame
+	var result: Variant = _loading_thread.wait_to_finish()
+	_loading_thread = null
+	return result
+
+
+func _show_loading_setup() -> void:
+	_loading_bar.value = 90
+	_loading_label.text = "Partie wird eingerichtet"
+	await get_tree().process_frame
+	await get_tree().process_frame
+
+
+func _finish_loading() -> void:
+	_loading_layer.queue_free()
+	_loading_layer = null
 
 
 func refresh_language() -> void:
@@ -208,16 +353,23 @@ func _resolve_new_game_options() -> Vector2i:
 
 
 func _new_game() -> void:
-	selected = null
-	paused = false
 	var map_size := _resolve_new_game_options()
+	_start_new_world(MapGenerator.generate(map_size.x, map_size.y, map_seed_value, _generation_options()))
+
+
+func _generation_options() -> Dictionary:
 	# Gold-durch-Kohle ist eine persönliche Schwierigkeits-Option (kein Teil des
 	# Welt-Hashes): gleicher Seed = gleiches Terrain, nur Gold-Cluster werden zu Kohle.
-	var gen_options := {
+	return {
 		"replace_gold": UISkin.option_bool("map_replace_gold", false),
 		"map_type": map_resolved_type,
 	}
-	map = MapGenerator.generate(map_size.x, map_size.y, map_seed_value, gen_options)
+
+
+func _start_new_world(generated: MapData) -> void:
+	selected = null
+	paused = false
+	map = generated
 	state = WorldState.new(map)
 	economy = Economy.new(state)
 	_wire_world()
@@ -246,7 +398,8 @@ func _new_game() -> void:
 ## Renderer/Kamera/UI erzeugen (einmal, bzw. bei Laden neu verbinden).
 func _wire_world() -> void:
 	for c in get_children():
-		c.queue_free()
+		if c != _loading_layer:
+			c.queue_free()
 	renderer = MapRenderer.new()
 	renderer.setup(state)
 	renderer.economy = economy   # #46: Schiffe im y-Pass des map_renderer (hinter Ufergebäuden)
@@ -726,6 +879,8 @@ func _owner_hq_flag_pos(owner: int) -> Vector2i:
 
 
 func _process(delta: float) -> void:
+	if _loading_layer != null or economy == null:
+		return
 	if not paused:
 		_tick_accum += delta
 		var step := (1.0 / TICK_HZ) / sim_speed
@@ -3416,6 +3571,9 @@ func _update_selection_panel() -> void:
 # --------------------------------------------------------------------------
 
 func _unhandled_input(event: InputEvent) -> void:
+	if _loading_layer != null:
+		get_viewport().set_input_as_handled()
+		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode == KEY_ESCAPE:
 			_escape_game()
@@ -3711,10 +3869,17 @@ func _back_to_menu() -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:
-		_request_leave("quit")
+		if _loading_layer != null and economy == null:
+			_quit_after_loading = true
+		elif economy == null:
+			get_tree().quit()
+		elif _loading_layer == null:
+			_request_leave("quit")
 
 
 func _exit_tree() -> void:
+	if _loading_thread != null and _loading_thread.is_started():
+		_loading_thread.wait_to_finish()
 	get_tree().auto_accept_quit = true
 
 
@@ -3880,7 +4045,7 @@ func _quick_load() -> void:
 	if path == "":
 		_flash(tr("Kein Spielstand."))
 		return
-	_load_from(path)
+	_load_with_progress(path)
 
 
 ## Lädt einen Spielstand aus einer Datei (benannter Slot oder alter Einzelstand).
@@ -4187,7 +4352,7 @@ func _add_saves_list(saves: Array, with_delete: bool) -> void:
 		var path := String(e.get("path", ""))
 		var name := String(e.get("name", ""))
 		if with_delete:
-			pick.pressed.connect(func(): _close_saveload(); _load_from(path))
+			pick.pressed.connect(func(): _close_saveload(); _load_with_progress(path))
 		else:
 			# Im Speichern-Dialog: Klick übernimmt den Namen ins Feld (Überschreiben).
 			pick.pressed.connect(func(): _saveload_name_edit.text = name)

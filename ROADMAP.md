@@ -201,6 +201,7 @@ Das Skelett, auf dem alles aufbaut.
       erkannte Bauplätze werden bei ruhender Kamera im Voraus berechnet. Bei
       weitem Zoom begrenzen wir Marker auf die Bildmitte und prüfen nur nahe Bäume.
 - [x] Escape öffnet ein Pausenmenü mit Speichern, Laden und Beenden.
+- [x] Fortschrittsanzeige beim Kartenstart und beim Laden eines Spielstands.
 - [x] Mehrkernberechnung für Höhe, Geländeklassifikation, Glättung,
       Dreiecke und große Gebietsgrenzen. Ergebnisgleichheit per Test abgesichert.
 - [ ] Weitere CPU-Zeit in Simulation und Rendering messen. Unabhängige
