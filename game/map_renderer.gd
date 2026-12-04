@@ -35,23 +35,26 @@ var _last_cull_rect := Rect2(-1e9, -1e9, 0, 0)
 var fog_enabled := false        # Nebel des Krieges an/aus (zum Testen)
 var show_build_spots := false   # Bauplätze einblenden (Leertaste)
 
-# Bauplatz-Overlay-Cache (#30): Der Territoriums-Scan (BQ pro Zelle) ist O(Territorium)
-# und würde beim Platzieren in EINEM Frame laufen → spürbarer Hitch, der mit dem Reich
-# wächst. Lösung: Die Neuberechnung wird über mehrere Frames BUDGETIERT (SPOT_BUDGET
-# Zellen/Frame); das fertige _spot_cache bleibt sichtbar, bis die neue Liste komplett ist
-# (atomarer Tausch). So bleibt jeder Frame billig, egal wie groß das Territorium ist.
-# Neu berechnet wird nur, wenn sich die Struktur-Signatur ändert.
-const SPOT_BUDGET := 64
-var _spot_cache: Array = []     # fertige, gezeichnete Spots [{ p, bq, road }]
-var _spot_target_sig := -1      # Signatur, auf die hin (neu) gebaut wird
-var _spot_build: Array = []     # im Aufbau befindliche Liste
-var _spot_keys: Array = []      # zu scannende Knoten-Indizes (Snapshot)
-var _spot_pos := 0              # Scan-Cursor
-var _spot_building := false
+# Ein Block mit höchstens 64 Knoten pro Redraw. Beim Schwenken bleiben überlappende
+# Blöcke im Cache, neue werden einzeln sichtbar, sobald sie fertig sind (#72).
+const SPOT_CHUNK := 8
+var _spot_chunks: Dictionary = {}
+var _spot_pending: Array[Vector2i] = []
+var _spot_chunk_range := Rect2i()
+var _spot_target_sig := -1
+var _spot_terrain_revision := 0
+var _max_height := 0
 
 
 func setup(world_state: WorldState) -> void:
 	state = world_state
+	_spot_chunks.clear()
+	_spot_pending.clear()
+	_spot_chunk_range = Rect2i()
+	_spot_target_sig = -1
+	_max_height = 0
+	for height in state.map.heights:
+		_max_height = maxi(_max_height, height)
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST  # eigene Texturen scharf
 	texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
 	_build_terrain_chunks()
@@ -87,7 +90,11 @@ func _build_terrain_chunks() -> void:
 ## 0) werden ALLE Chunks neu gezeichnet (Kartenwechsel/Teich). Mit Knotenbereich nur die
 ## überlappenden Chunks — so ruckelt das Einebnen durch den Planierer nicht (#49/#30).
 func refresh_terrain(node_rect := Rect2i()) -> void:
+	_spot_terrain_revision += 1
 	if node_rect.size == Vector2i.ZERO or _terrain_cols <= 0:
+		_max_height = 0
+		for height in state.map.heights:
+			_max_height = maxi(_max_height, height)
 		for c in _terrain_chunks:
 			c.queue_redraw()
 		return
@@ -97,6 +104,11 @@ func refresh_terrain(node_rect := Rect2i()) -> void:
 	var y0: int = maxi((node_rect.position.y - 1) / TERRAIN_CHUNK, 0)
 	var x1: int = mini((node_rect.position.x + node_rect.size.x) / TERRAIN_CHUNK, _terrain_cols - 1)
 	var y1: int = mini((node_rect.position.y + node_rect.size.y) / TERRAIN_CHUNK, _terrain_rows - 1)
+	var map := state.map
+	var changed := node_rect.intersection(Rect2i(0, 0, map.width, map.height))
+	for y in range(changed.position.y, changed.end.y):
+		for x in range(changed.position.x, changed.end.x):
+			_max_height = maxi(_max_height, map.get_height(x, y))
 	for cy in range(y0, y1 + 1):
 		for cx in range(x0, x1 + 1):
 			var k := cy * _terrain_cols + cx
@@ -115,7 +127,7 @@ func _process(delta: float) -> void:
 	# Läuft ein budgetierter Bauplatz-Aufbau, Redraws erzwingen, damit er zügig fertig
 	# wird (statt an den unregelmäßigen dirty-Redraws zu hängen). Nur wenn das Overlay
 	# sichtbar ist — sonst pausiert der Aufbau, bis es wieder eingeblendet wird.
-	if _spot_building and show_build_spots:
+	if show_build_spots and (not _spot_pending.is_empty() or _spot_target_sig != _structure_sig()):
 		queue_redraw()
 
 
@@ -141,7 +153,7 @@ func _rect_close(a: Rect2, b: Rect2) -> bool:
 
 
 ## Sichtbarer Knotenbereich (für die ganzkartigen Schleifen Territorium/Fog).
-func _visible_node_range() -> Rect2i:
+func _visible_node_range(extra_bottom := 0.0) -> Rect2i:
 	var map := state.map
 	if _cull_rect.size == Vector2.ZERO:  # Viewport nicht bereit → ganze Karte
 		return Rect2i(0, 0, map.width, map.height)
@@ -149,8 +161,9 @@ func _visible_node_range() -> Rect2i:
 	var miny := map.height
 	var maxx := 0
 	var maxy := 0
-	for c in [_cull_rect.position, Vector2(_cull_rect.end.x, _cull_rect.position.y),
-			Vector2(_cull_rect.position.x, _cull_rect.end.y), _cull_rect.end]:
+	var end := _cull_rect.end + Vector2(0, extra_bottom)
+	for c in [_cull_rect.position, Vector2(end.x, _cull_rect.position.y),
+			Vector2(_cull_rect.position.x, end.y), end]:
 		var n := Grid.world_to_node_approx(c)
 		minx = mini(minx, n.x); maxx = maxi(maxx, n.x)
 		miny = mini(miny, n.y); maxy = maxi(maxy, n.y)
@@ -187,11 +200,10 @@ func _draw() -> void:
 	_draw_billboards()
 	_draw_border()
 	if show_build_spots:
-		# Baum-Okkluder nur bauen, wenn Bauplatz-Overlays sichtbar sind (sonst unnötiger
-		# Voll-Scan aller Bäume je Redraw). Über allem gezeichnet, aber von davorstehenden
-		# Bäumen verdeckt.
-		_build_tree_occ()
-		_draw_build_spots()
+		# Höher gelegene Knoten können von unterhalb des Ausschnitts hereinragen.
+		var nodes := _visible_node_range(_max_height * Grid.HEIGHT_PER_LEVEL)
+		_build_tree_occ(nodes)
+		_draw_build_spots(nodes)
 	if show_ore_debug:
 		_draw_ore_debug()
 	if fog_enabled:
@@ -255,23 +267,23 @@ func _draw_billboards() -> void:
 var _tree_occ: Array = []
 
 
-## Liste aller Baum-Sprites (Fußpunkt + Textur + Maße), hinten->vorne sortiert.
-func _build_tree_occ() -> void:
+## Baum-Sprites im Ausschnitt (Fußpunkt + Textur + Maße), hinten nach vorne sortiert.
+func _build_tree_occ(nodes: Rect2i) -> void:
 	_tree_occ.clear()
 	var map := state.map
-	for i in map.objects:
-		if int(map.objects[i]) != MapData.MO_TREE:
-			continue
-		var x := int(i) % map.width
-		var y := int(i) / map.width
-		if not _in_view(map.node_world(x, y)):
-			continue
-		var spr := GameTheme.tree_sprite(map.tree_type_name(map.tree_type_at(x, y)),
-			map.tree_stage_at(x, y))
-		if spr.tex == null:
-			continue
-		var sz: Vector2 = spr.size
-		_tree_occ.append({ base = map.node_world(x, y), tex = spr.tex, w = sz.x, h = sz.y })
+	for y in range(nodes.position.y, nodes.end.y):
+		for x in range(nodes.position.x, nodes.end.x):
+			if map.objects.get(map.idx(x, y), -1) != MapData.MO_TREE:
+				continue
+			var base := map.node_world(x, y)
+			if not _in_view(base):
+				continue
+			var spr := GameTheme.tree_sprite(map.tree_type_name(map.tree_type_at(x, y)),
+				map.tree_stage_at(x, y))
+			if spr.tex == null:
+				continue
+			var sz: Vector2 = spr.size
+			_tree_occ.append({ base = base, tex = spr.tex, w = sz.x, h = sz.y })
 	_tree_occ.sort_custom(func(a, b): return a.base.y < b.base.y)
 
 
@@ -303,72 +315,68 @@ func _occlude_node(p: Vector2, halfw: float, top: float, bottom: float) -> void:
 
 
 ## Bauplatz-Anzeige (Leertaste): Symbole je effektiver Bauqualität.
-func _draw_build_spots() -> void:
-	# Strukturänderung erkannt → Neuaufbau anstoßen, ABER nur wenn gerade keiner läuft.
-	# So läuft ein Aufbau immer zu Ende (kein Verwerfen bei häufigen Änderungen, z. B.
-	# Bäume); ist die Struktur danach wieder anders, startet der nächste Frame einen
-	# frischen Aufbau. Garantiert Fortschritt, höchstens ein Zyklus Verzug.
-	if not _spot_building:
-		var sig := _structure_sig()
-		if sig != _spot_target_sig:
-			_spot_target_sig = sig
-			_begin_spot_rebuild()
-	if _spot_building:
-		_step_spot_rebuild(SPOT_BUDGET)
-	# Immer die fertige Liste zeichnen (während eines Aufbaus die bisherige).
-	for it in _spot_cache:
-		var p: Vector2 = it.p
-		if it.get("harbor", false):
-			_draw_build_spot_harbor(p)
-		elif it.road:
-			_draw_build_spot_road_flag(p)
-		else:
-			_draw_build_spot_symbol(p, it.bq)
-		_occlude_node(p, 14.0, p.y - 16.0, p.y + 8.0)
+func _draw_build_spots(nodes: Rect2i) -> void:
+	_update_build_spots(nodes)
+	for block in _spot_chunks.values():
+		for it in block.spots:
+			var p: Vector2 = it.p
+			if not _in_view(p):
+				continue
+			if it.get("harbor", false):
+				_draw_build_spot_harbor(p)
+			elif it.road:
+				_draw_build_spot_road_flag(p)
+			else:
+				_draw_build_spot_symbol(p, it.bq)
+			_occlude_node(p, 14.0, p.y - 16.0, p.y + 8.0)
 
 
-## Billige Signatur, die sich bei jeder Bauplatz-relevanten Strukturänderung ändert
-## (Gebäude/Flaggen/Straßen/Territorium/Karten-Objekte wie Bäume/Steine). Reine
-## .size()-Abfragen → O(1). Reicht für ein Hinweis-Overlay; minimale Multiplikatoren
-## vermeiden Kollisionen bei gleichzeitigem +/− verschiedener Mengen.
+## Signatur für geänderte Mengen und explizite Gelände-Neuberechnungen.
 func _structure_sig() -> int:
-	return state.buildings.size() * 1000003 + state.flags.size() * 10007 \
-		+ state.roads.size() * 101 + state.territory.size() * 7 + state.map.objects.size()
+	return hash([state.buildings.size(), state.flags.size(), state.roads.size(),
+		state.territory.size(), state.map.objects.size(), _spot_terrain_revision])
 
 
-## Startet einen budgetierten Neuaufbau. Bauplätze liegen ausschließlich im eigenen
-## Territorium (can_place_* verlangt es) → es reicht, dessen Knoten zu scannen. Vor dem
-## HQ (kein Territorium) Fallback auf die ganze Karte.
-func _begin_spot_rebuild() -> void:
-	_spot_build = []
-	_spot_pos = 0
-	_spot_building = true
-	if state.territory.is_empty():
-		_spot_keys = range(state.map.width * state.map.height)
-	else:
-		_spot_keys = state.territory.keys()
-
-
-## Verarbeitet bis zu [param budget] Knoten pro Aufruf (= pro Frame). Ist der Scan
-## fertig, wird die neue Liste atomar sichtbar. _process() erzwingt währenddessen
-## Redraws, damit der Aufbau zügig durchläuft.
-func _step_spot_rebuild(budget: int) -> void:
+func _update_build_spots(nodes: Rect2i) -> void:
+	var blocks := Rect2i()
+	if nodes.has_area():
+		var first := nodes.position / SPOT_CHUNK
+		var last := (nodes.end - Vector2i.ONE) / SPOT_CHUNK
+		blocks = Rect2i(first, last - first + Vector2i.ONE)
+	# Ein laufender Durchgang wird bei häufigen Strukturänderungen erst beendet.
+	# Beim Schwenken haben Blöcke im aktuellen Ausschnitt sofort Vorrang.
+	var rebuild := blocks != _spot_chunk_range
+	if _spot_pending.is_empty():
+		var signature := _structure_sig()
+		if signature != _spot_target_sig:
+			_spot_target_sig = signature
+			rebuild = true
+	if rebuild:
+		_spot_chunk_range = blocks
+		for block in _spot_chunks.keys():
+			if not blocks.has_point(block):
+				_spot_chunks.erase(block)
+		_spot_pending.clear()
+		for y in range(blocks.end.y - 1, blocks.position.y - 1, -1):
+			for x in range(blocks.end.x - 1, blocks.position.x - 1, -1):
+				var block := Vector2i(x, y)
+				if not _spot_chunks.has(block) or _spot_chunks[block].signature != _spot_target_sig:
+					_spot_pending.append(block)
+	if _spot_pending.is_empty():
+		return
+	var block: Vector2i = _spot_pending.pop_back()
 	var map := state.map
-	var n := _spot_keys.size()
-	var done := 0
-	while _spot_pos < n and done < budget:
-		var idx := int(_spot_keys[_spot_pos])
-		_collect_build_spot(idx % map.width, idx / map.width)
-		_spot_pos += 1
-		done += 1
-	if _spot_pos >= n:
-		_spot_cache = _spot_build
-		_spot_build = []
-		_spot_keys = []
-		_spot_building = false
+	var area := Rect2i(block * SPOT_CHUNK, Vector2i.ONE * SPOT_CHUNK)
+	area = area.intersection(Rect2i(0, 0, map.width, map.height))
+	var spots: Array = []
+	for y in range(area.position.y, area.end.y):
+		for x in range(area.position.x, area.end.x):
+			if _node_in_player_area(x, y):
+				_collect_build_spot(x, y, spots)
+	_spot_chunks[block] = { signature = _spot_target_sig, spots = spots }
 
 
-func _collect_build_spot(x: int, y: int) -> void:
+func _collect_build_spot(x: int, y: int, spots: Array) -> void:
 	var p := state.map.node_world(x, y)
 	# Hafenpunkt (#46): Sondersymbol (Burg mit Anker). Hat Vorrang vor Flagge/normalem
 	# Bauplatz — auf einem Hafenpunkt ist NUR der Hafen baubar. Erscheint nur in der
@@ -376,15 +384,15 @@ func _collect_build_spot(x: int, y: int) -> void:
 	# ist (gleiche Bedingung wie der Klick-Handler), also kein dauerhafter Marker mehr.
 	if state.map.is_harbor_point(x, y) and state._occ(x, y) == WorldState.OBJ_NONE \
 			and state.has_building_territory_margin(x, y):
-		_spot_build.append({ p = p, bq = WorldState.BQ_CASTLE, road = false, harbor = true })
+		spots.append({ p = p, bq = WorldState.BQ_CASTLE, road = false, harbor = true })
 		return
 	if state.can_place_road_flag(x, y):
-		_spot_build.append({ p = p, bq = WorldState.BQ_FLAG, road = true })
+		spots.append({ p = p, bq = WorldState.BQ_FLAG, road = true })
 		return
 	var bq := state.actual_build_spot_bq(x, y)
 	if bq < WorldState.BQ_FLAG:
 		return
-	_spot_build.append({ p = p, bq = bq, road = false })
+	spots.append({ p = p, bq = bq, road = false })
 
 
 func _node_in_player_area(x: int, y: int) -> bool:

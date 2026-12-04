@@ -11,6 +11,8 @@
   offline aus Hauptmenü und Spieleinstellungen erreichbar (#77).
 - Beim Verlassen ungespeicherte Änderungen speichern/verwerfen oder abbrechen;
   Speicherfehler verhindert das Schließen (#71).
+- Die Bauhilfe lädt Bauplätze beim Schwenken blockweise für den sichtbaren
+  Kartenausschnitt nach (#72).
 - Stand 0.0.2-dev; Veröffentlichung und Tag bleiben ausdrücklich dem Projektinhaber vorbehalten.
 
 ## v0.0.1 — Alpha (2026-12-01)

@@ -101,7 +101,7 @@ Manual is available in the main menu and in-game settings. Its text is bundled f
 
 HQ = headquarters and initial storage. Flag = road junction with goods buffer. Garrison = stationed soldiers. Reserve = soldiers in storage. Input/output = consumed/produced goods. Deposit = resource used by a mine. World seed = reproducible starting-world description, not a savegame.
 
-Known limits: early Alpha balancing, AI and animation; slow building-site overlay on large territories; no multiplayer; incomplete audio; no guarantee of future save compatibility. This manual describes Grenzmark rather than promising complete compatibility with its inspirations.
+Known limits: early Alpha balancing, AI and animation; no multiplayer; incomplete audio; no guarantee of future save compatibility. The building-site overlay loads markers as you pan to a new part of the map.
 
 ## Screenshots
 

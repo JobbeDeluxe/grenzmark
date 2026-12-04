@@ -76,7 +76,8 @@ Das Skelett, auf dem alles aufbaut.
       im Hauptmenü als Startoption einstellbar.
 - [x] Bauplatz-Anzeige (Leertaste): zeigt nur tatsächlich im eigenen Gebiet
       baubare Plätze; austauschbare PNG-Symbole für Baugrößen, Flaggen,
-      und Straßen-Flaggen
+      und Straßen-Flaggen. Die Anzeige lädt sichtbare Kartenblöcke inkrementell
+      und verwendet überlappende Blöcke beim Schwenken weiter (#72).
 
 ### Stufe 2 — Träger & Warenfluss (Herzstück von S2)
 - [x] Träger-Einheiten, einer pro Straße
