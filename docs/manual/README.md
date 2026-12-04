@@ -24,10 +24,14 @@ You manage buildings and transport routes. Workers automatically travel to workp
 3. Press Space or select the building-site toggle on the bottom bar. Markers identify flag, small/medium/large building, mine and harbor sites. Building requires your territory; a border tile alone is insufficient.
 4. Click a suitable site to open the filtered build menu. Start with a woodcutter near trees and a sawmill. Tooltips show construction costs and production inputs/outputs. Reserve enough boards and stone to finish this supply chain.
 5. Each building receives an entrance flag. Click it, choose Build road and click a flag connected to HQ. The game finds a route; blocked or unsuitable terrain can prevent a connection.
-6. Wait for materials and workers. On uneven ground at larger sites, the leveler arrives first with a shovel. The builder then goes to work with a hammer. Click the building to inspect its status, delivered materials and warnings.
+6. Wait for materials and workers. On uneven ground at larger sites, the leveler arrives first with a shovel. The builder then goes to work with a hammer. Both walk from the flag to the work site and back to the flag when their work is done. A production worker, such as a miller, walks from the flag to the building entrance before taking up the job. Click the building to inspect its status, delivered materials and warnings.
 7. Add a forester to replenish trees, a quarry near stone and food production. Expand gradually: simultaneous construction sites compete for materials.
 
 ![Builder between the headquarters flag and door](hq-door.png)
+
+![Builder walking from the flag to the construction site](site-builder.png)
+
+![Miller on the path from the flag to the mill entrance](site-miller.png)
 
 ## 2. Roads, workers and goods
 

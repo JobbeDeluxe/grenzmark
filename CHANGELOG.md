@@ -8,6 +8,8 @@
   Blickrichtungen. Auf dem An- und Rückmarsch bleibt der Bauberuf sichtbar (#74).
 - Zivile Figuren verlassen das HQ sichtbar durch die Tür. Planierer und
   Bauarbeiter laufen bei ihrer Rückkehr von der Flagge bis zur HQ-Tür (#82).
+- Planierer und Bauarbeiter laufen auch zwischen Baustellenflagge und Arbeitsplatz.
+  Produktionsarbeiter betreten ihr Gebäude sichtbar durch den Eingang (#82).
 - Deutsche und englische README mit Sprachlinks und Mitmach-Anleitung.
 - Deutsch/Englisch in Menü und Spiel umschaltbar, dauerhaft gespeichert; Katalog
   für Menüs, Waren, Gebäude, Berufe, Ränge, Status und Meldungen (#76).

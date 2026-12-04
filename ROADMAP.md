@@ -140,6 +140,8 @@ Das Skelett, auf dem alles aufbaut.
       zu `stone_stage3.png`, `stone_stage2.png`, `stone.png`
 - [x] Produktionsarbeiter kommt vom HQ (Gebäude produziert erst nach Ankunft)
 - [x] Bauarbeiter-Figur an der Baustelle
+- [x] Zivile Anmärsche reichen bis an die Arbeitsstelle oder Gebäudetür.
+      Planierer und Bauarbeiter beginnen den Rückweg auf der Baustelle (#82).
 - [ ] Mehrere Lagerhäuser, direkte Gebäude→Gebäude-Lieferung, Prioritäten-UI
 
 ### Stufe 4 — Militär & Gebiet

@@ -3480,7 +3480,7 @@ func _test_planer() -> void:
 	map.set_height(26, 20, 12)
 
 	# Haus (BQ_HOUSE) auf unebenem Grund → braucht Planierer.
-	var house := state.place_building(20, 15, WorldState.BQ_HOUSE, false, "sawmill", 0, true)
+	var house := state.place_building(20, 15, WorldState.BQ_HOUSE, false, "mill", 0, true)
 	# Hütte (BQ_HUT) auf unebenem Grund → KEIN Planierer.
 	var hut := state.place_building(25, 20, WorldState.BQ_HUT, false, "woodcutter", 0, true)
 	# Haus auf ebenem Grund → KEIN Planierer.
@@ -3542,8 +3542,14 @@ func _test_planer() -> void:
 	# arbeitet die umliegenden Knoten nacheinander ab (#65).
 	var changed_points := [Vector2i(21, 15), Vector2i(19, 15)]
 	var saw_stepwise_flattening := false
+	var saw_planer_enter_site := false
 	for t in 2000:
 		eco.tick()
+		for m in eco.marchers:
+			if m.purpose_worker and m.person_job == Jobs.PLANER and m.target_bld == house \
+					and m.dphase == Economy.D_IN and m.dt > 0.0:
+				saw_planer_enter_site = not bs_house.staffed and m.door_flag == house.flag_pos \
+					and eco.marcher_endpoint(m).is_equal_approx(eco.build_figure_world(bs_house))
 		var flat_count := 0
 		for p in changed_points:
 			if int(map.get_height(p.x, p.y)) == 10:
@@ -3555,6 +3561,7 @@ func _test_planer() -> void:
 			break
 	_check(saw_stepwise_flattening,
 		"Planer: Hoehen werden waehrend der Planierphase stueckweise angeglichen")
+	_check(saw_planer_enter_site, "Planer: läuft von der Flagge bis zum Arbeitsbeginn")
 
 	# Genug Zeit: Planierer ankommen + einebnen. Sobald er da ist, muss eine sichtbare
 	# Planierer-Figur an der Baustelle existieren (S2: die ganze Arbeit über sichtbar).
@@ -3569,8 +3576,9 @@ func _test_planer() -> void:
 	_check(saw_planer_figure, "Planer: sichtbare Planierer-Figur an der Baustelle während der Arbeit")
 	_check(not bs_house.planing, "Planer: Planierphase endet")
 	_check(eco.marchers.any(func(m: Economy.Marcher) -> bool:
-		return m.purpose_return and m.person_job == Jobs.PLANER),
-		"Planer: Rückmarsch behält den Beruf für die Grafik")
+		return m.purpose_return and m.person_job == Jobs.PLANER and m.dphase == Economy.D_OUT \
+			and m.site_endpoint.is_equal_approx(map.node_world(house.pos.x, house.pos.y))),
+		"Planer: Rückmarsch beginnt auf der Baustelle und geht zur Flagge")
 	_check(int(map.get_height(21, 15)) == 10,
 		"Planer: Nachbarknoten auf Bauknoten-Höhe eingeebnet")
 	_check(int(map.get_height(19, 15)) == 10,
@@ -3584,6 +3592,7 @@ func _test_planer() -> void:
 	# der Bauarbeiter ist während des Baus sichtbar (keine Planierer-Figur mehr).
 	var saw_builder_figure := false
 	var saw_builder_on_road := false
+	var saw_builder_enter_site := false
 	var saw_planer_enter_hq := false
 	for t in 6000:
 		eco.tick()
@@ -3592,19 +3601,39 @@ func _test_planer() -> void:
 				and m.door_pos == hq.pos and m.door_flag == hq.flag_pos)):
 			saw_planer_enter_hq = true
 		if eco.marchers.any(func(m: Economy.Marcher) -> bool:
-			return m.purpose_worker and m.work_bidx == bs_house.idx and m.person_job == Jobs.BUILDER):
+			return m.purpose_worker and m.work_bidx == bs_house.idx and m.person_job == Jobs.BUILDER \
+				and m.dphase == Economy.D_NONE):
 			saw_builder_on_road = true
+		for m in eco.marchers:
+			if m.purpose_worker and m.person_job == Jobs.BUILDER and m.target_bld == house \
+					and m.dphase == Economy.D_IN and m.dt > 0.0:
+				saw_builder_enter_site = not bs_house.staffed and m.door_flag == house.flag_pos \
+					and eco.marcher_endpoint(m).is_equal_approx(eco.build_figure_world(bs_house))
 		if house.under_construction and bs_house.staffed and not bs_house.planing \
 				and eco.has_build_figure(bs_house) and not eco.build_figure_is_planer(bs_house):
 			saw_builder_figure = true
 		if not house.under_construction:
 			break
 	_check(saw_builder_figure, "Planer: Bauarbeiter während des Baus sichtbar an der Baustelle")
+	_check(saw_builder_enter_site, "Bauarbeiter: läuft von der Flagge bis zum Arbeitsbeginn")
 	_check(saw_planer_enter_hq, "Planer: läuft auf dem Rückweg sichtbar von der Flagge in die HQ-Tür")
 	_check(saw_builder_on_road and eco.marchers.any(func(m: Economy.Marcher) -> bool:
-		return m.purpose_return and m.person_job == Jobs.BUILDER),
-		"Planer: Bauarbeiter ist auf An- und Rückmarsch als eigener Beruf erkennbar")
+		return m.purpose_return and m.person_job == Jobs.BUILDER and m.dphase == Economy.D_OUT \
+			and m.door_pos == house.pos and m.site_endpoint.is_finite()),
+		"Bauarbeiter: beginnt den Rückmarsch auf der Baustelle")
 	_check(not house.under_construction, "Planer: nach dem Einebnen wird normal fertiggebaut")
+	var saw_miller_enter_door := false
+	for t in 300:
+		eco.tick()
+		for m in eco.marchers:
+			if m.purpose_worker and m.person_job == Jobs.MILLER and m.target_bld == house \
+					and m.dphase == Economy.D_IN and m.dt > 0.0:
+				saw_miller_enter_door = not bs_house.staffed and m.door_flag == house.flag_pos \
+					and m.door_def == "mill" and not m.site_endpoint.is_finite()
+		if bs_house.staffed:
+			break
+	_check(saw_miller_enter_door and bs_house.staffed,
+		"Müller: betritt die Mühle von der Flagge und besetzt sie erst an der Tür")
 
 
 ## Ressource-Arbeiter treten vorne an der Eingangsflagge aus dem Haus (S2), statt
