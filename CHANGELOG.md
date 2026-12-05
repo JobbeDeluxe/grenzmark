@@ -1,6 +1,6 @@
 # Versionsstände
 
-## Noch unveröffentlicht
+## v0.0.4 — Alpha (2026-12-05)
 
 - Unvollständige Spielstände werden vor dem Weltaufbau abgewiesen. Die laufende
   Partie bleibt bei einem solchen Ladefehler erhalten (#94).

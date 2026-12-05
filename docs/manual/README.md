@@ -2,7 +2,7 @@
 
 **English** · [Deutsch](README.de.md)
 
-Documented build after v0.0.3 Alpha, 2026-12-05.
+Documented build: v0.0.4 Alpha, 2026-12-05.
 
 ## Contents
 

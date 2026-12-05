@@ -21,7 +21,7 @@ sich über Godots Export-Template-Verwaltung installieren.
 4. Im Checkout ausführen:
 
 ```powershell
-.\scripts\build_windows.ps1 -GodotExe 'F:\godot\Godot_v4.6.3-stable_win64_console.exe'
+.\scripts\build_windows.ps1 -GodotExe 'C:\Pfad\zu\Godot_v4.6.3-stable_win64_console.exe'
 ```
 
 Das Skript importiert Ressourcen, führt Kerntests aus, exportiert, prüft den

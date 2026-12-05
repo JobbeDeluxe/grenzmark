@@ -2,7 +2,7 @@
 
 **English** · [Deutsch](README.de.md)
 
-**Current test release: v0.0.3 Alpha** — [Windows download and release notes](https://github.com/JobbeDeluxe/grenzmark/releases/tag/v0.0.3).
+**Current test release: v0.0.4 Alpha** — [Windows download and release notes](https://github.com/JobbeDeluxe/grenzmark/releases/tag/v0.0.4).
 Extract the entire ZIP and run `Grenzmark.exe`. You do not need the Godot editor
 to play. Changes: [CHANGELOG.md](CHANGELOG.md) (German).
 
@@ -74,7 +74,7 @@ and user interface code.
 See [ROADMAP.md](ROADMAP.md) for the plan and [KNOWN_BUGS.txt](KNOWN_BUGS.txt) for
 known problems. These documents are currently in German.
 
-**Language:** **v0.0.3** supports German and English, switchable in Settings and
+**Language:** German and English are available in Settings and
 remembered after restarting. See the [player manual](docs/manual/README.md)
 for the current controls, menus and game mechanics.
 

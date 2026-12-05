@@ -2,7 +2,7 @@
 
 [English](README.md) · **Deutsch**
 
-Dokumentierter Entwicklungsstand nach v0.0.3 Alpha, 2026-12-05.
+Dokumentierter Stand v0.0.4 Alpha, 2026-12-05.
 
 ## Inhalt
 
