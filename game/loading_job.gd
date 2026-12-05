@@ -26,4 +26,4 @@ func generate(size: Vector2i, seed: int, options: Dictionary) -> MapData:
 
 func read_save(path: String) -> Dictionary:
 	report(20, "Spielstand wird gelesen")
-	return SaveManager.read_path(path)
+	return SaveManager.read_world(path)

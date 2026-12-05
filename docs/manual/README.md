@@ -99,7 +99,9 @@ Management offers Buildings, Statistics, Tools, Military, Distribution and Trans
 
 Open Settings in the main menu or press S during play. At Sprache / Language choose Deutsch or English. Text changes immediately and the preference survives restarting. Save names and world codes are not translated. Other settings/start options can have different persistence rules.
 
-Escape pauses the game and opens the game menu with Resume, Save, Load, Settings, Main menu and Quit. Choose Save in the game menu or press F5 while playing to name a slot; the same name overwrites that slot. F2 uses the last used name or a quicksave slot. Load/F9 lists saves; loading replaces the current game. Save first to keep current progress. Deleting a slot in the browser removes that save.
+Escape pauses the game and opens the game menu with Resume, Save, Load, Settings, Main menu and Quit. Choose Save in the game menu or press F5 while playing to name a slot; the same name overwrites that slot. F2 uses the last used name or a quicksave slot. Load/F9 lists saves. A successful load replaces the current game. Save first to keep current progress. If a save is rejected, the game displays “Cannot read saved game.” During play, the current game stays open. After an attempted load from the main menu, confirm the message to return there. Deleting a slot in the browser removes that save.
+
+![Message after selecting an incomplete save from the main menu](ladefehler-en.png)
 
 ![The game menu opened with Escape](pause-en.png)
 

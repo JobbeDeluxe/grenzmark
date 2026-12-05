@@ -99,7 +99,9 @@ Verwaltung bietet Gebäude, Statistik, Werkzeuge, Militär, Verteilung und Trans
 
 Im Hauptmenü Einstellungen öffnen oder im Spiel S drücken. Bei Sprache / Language Deutsch oder English wählen. Die Texte wechseln sofort, die Wahl bleibt nach Neustart erhalten. Spielstandnamen und Welt-Codes werden nicht übersetzt. Andere Einstellungen/Startoptionen können andere Speicherregeln haben.
 
-Escape pausiert die Partie und öffnet das Spielmenü mit Fortsetzen, Speichern, Laden, Einstellungen, Hauptmenü und Beenden. Speichern im Spielmenü oder F5 während der Partie öffnet die Namenswahl; derselbe Name überschreibt denselben Slot. F2 nutzt den letzten Namen oder den Schnellspeicher. Laden/F9 zeigt vorhandene Stände; Laden ersetzt die aktuelle Partie. Vorher speichern, wenn der Fortschritt erhalten bleiben soll. Löschen im Browser entfernt diesen Spielstand.
+Escape pausiert die Partie und öffnet das Spielmenü mit Fortsetzen, Speichern, Laden, Einstellungen, Hauptmenü und Beenden. Speichern im Spielmenü oder F5 während der Partie öffnet die Namenswahl; derselbe Name überschreibt denselben Slot. F2 nutzt den letzten Namen oder den Schnellspeicher. Laden/F9 zeigt vorhandene Stände. Bei erfolgreichem Laden wird die aktuelle Partie ersetzt. Vorher speichern, wenn der Fortschritt erhalten bleiben soll. Weist das Spiel einen Stand ab, erscheint „Spielstand nicht lesbar.“ Während des Spiels bleibt die laufende Partie offen. Nach einem Ladeversuch aus dem Hauptmenü führt die Bestätigung dorthin zurück. Löschen im Browser entfernt diesen Spielstand.
+
+![Fehlermeldung nach Auswahl eines unvollständigen Spielstands im Hauptmenü](ladefehler-de.png)
 
 ![Das Spielmenü nach Escape](pause-de.png)
 
