@@ -376,6 +376,7 @@ GitHub-Arbeitspakete:
 - [x] **Inventur-Fenster S2-näher (2026-06-10):** HQ-Lager als Waren-**Icon+Zahl**-
       Raster (gedimmt bei 0) plus **Bevölkerung/Berufe**-Liste (aus `hq_people`)
       und Soldaten-Reserve, statt der bisherigen Textliste.
+- [x] Minikarte mit zwischengespeichertem Geländehintergrund für große Karten (#30).
 - [ ] **Minikarte** in gerahmtem Panel; Umschalter für Overlays (Gebiet, Bauplätze, Nebel).
 - [x] **Werkzeug- und Militär-Einstellungsfenster** (2026-06-15, getrennt wie im
       Original): „Werkzeug-Produktion" (12 Prioritäts-Regler mit ◄/►-Schritt + Sofort-

@@ -5,6 +5,15 @@ extends SceneTree
 
 const Tuning := preload("res://core/tuning.gd")
 
+class TestMiniMap extends MiniMap:
+	var rasterizations := 0
+	var image: Image
+
+	func _rasterize_terrain(raster: Vector2i) -> Image:
+		rasterizations += 1
+		image = super._rasterize_terrain(raster)
+		return image
+
 var _ok := 0
 var _fail := 0
 
@@ -1997,14 +2006,39 @@ func _test_fog_visible_vs_explored() -> void:
 func _test_minimap_respects_fog() -> void:
 	var map := _flat_map(12, 12)
 	var state := WorldState.new(map)
-	state.explored[map.idx(3, 3)] = true
-	var minimap := MiniMap.new()
-	minimap.setup(state, null, null)
+	state.reveal_around(3, 3, 0)
+	var minimap := TestMiniMap.new()
+	minimap.size = Vector2(142, 142)
+	minimap.setup(state, null)
 	minimap.set_fog_enabled(false)
 	_check(minimap.shows_node(9, 9), "Minimap: ohne Nebel ist die Karte sichtbar")
 	minimap.set_fog_enabled(true)
 	_check(minimap.shows_node(3, 3), "Minimap: erkundeter Knoten bleibt bei Nebel sichtbar")
 	_check(not minimap.shows_node(9, 9), "Minimap: unbekannter Knoten bleibt bei Nebel schwarz")
+	minimap._refresh_terrain_texture()
+	var bright := minimap.image.get_pixel(7, 3)
+	_check(bright.a == 1.0 and minimap.image.get_pixel(6, 3).a == 0.0,
+		"Minimap: ungerade Zeilen versetzt, unerforschte Knoten transparent")
+	minimap._refresh_terrain_texture()
+	_check(minimap.rasterizations == 1, "Minimap: unverändertes Terrain wird wiederverwendet")
+	state.recompute_visibility()
+	minimap._refresh_terrain_texture()
+	var dim := minimap.image.get_pixel(7, 3)
+	_check(dim.a == 1.0 and dim.g < bright.g, "Minimap: Sichtverlust dimmt den erkundeten Knoten")
+	minimap.set_fog_enabled(false)
+	minimap._refresh_terrain_texture()
+	_check(minimap.image.get_pixel(19, 9) == bright, "Minimap: Nebel aus rasterisiert die gesamte Karte")
+	state.territory[map.idx(3, 3)] = true
+	state.territory_revision += 1
+	minimap._refresh_terrain_texture()
+	_check(minimap.image.get_pixel(7, 3).b > bright.b, "Minimap: geändertes Gebiet wird eingefärbt")
+	map.set_tri(Vector2i(3, 3), Grid.TRI_R, Terrain.WATER)
+	minimap.invalidate_terrain()
+	minimap._refresh_terrain_texture()
+	_check(minimap.image.get_pixel(7, 3).g < bright.g, "Minimap: geändertes Terrain wird aktualisiert")
+	minimap.size = Vector2(18, 8)
+	minimap._refresh_terrain_texture()
+	_check(minimap.image.get_size() == Vector2i(18, 8), "Minimap: Raster folgt der verfügbaren Größe")
 	minimap.free()
 
 

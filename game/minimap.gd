@@ -5,17 +5,23 @@ extends Control
 ## sichtbaren Ausschnitt. Klick verschiebt die Kamera.
 
 var state: WorldState
-var economy: Economy
 var cam: Camera2D
 var fog_enabled := false
 
 var _accum := 0.0
+var _terrain_texture: ImageTexture
+var _terrain_stamp := Vector2i(-1, -1)
 
 
-func setup(s: WorldState, e: Economy, c: Camera2D) -> void:
+func setup(s: WorldState, c: Camera2D) -> void:
 	state = s
-	economy = e
 	cam = c
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	invalidate_terrain()
+
+
+func invalidate_terrain() -> void:
+	_terrain_stamp = Vector2i(-1, -1)
 	queue_redraw()
 
 
@@ -40,24 +46,16 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
-	if state == null:
+	if state == null or size.x <= 0.0 or size.y <= 0.0:
 		return
 	var w := state.map.width
 	var h := state.map.height
 	var sx := size.x / (w + 0.5)
 	var sy := size.y / h
-	draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, 0.7))
-
-	if fog_enabled:
-		for key in state.explored:
-			var idx := int(key)
-			if idx < 0 or idx >= w * h:
-				continue
-			_draw_map_node(idx % w, int(idx / w), sx, sy)
-	else:
-		for y in h:
-			for x in w:
-				_draw_map_node(x, y, sx, sy)
+	var bounds := Rect2(Vector2.ZERO, size)
+	draw_rect(bounds, Color(0, 0, 0, 0.7))
+	_refresh_terrain_texture()
+	draw_texture_rect(_terrain_texture, bounds, false)
 
 	for i in state.buildings:
 		var b: WorldState.Building = state.buildings[i]
@@ -93,14 +91,52 @@ func _should_draw_idx(idx: int) -> bool:
 	return not fog_enabled or state.explored.has(idx)
 
 
-func _draw_map_node(x: int, y: int, sx: float, sy: float) -> void:
-	var t := state.map.get_tri(Vector2i(x, y), Grid.TRI_R)
-	var col := GameTheme.terrain_color(t)
-	var idx := state.map.idx(x, y)
-	if state.territory.has(idx):
-		col = col.lerp(Color(0.3, 0.7, 1.0), 0.35)
-	# Erkundet, aber aktuell nicht einsehbar → gedimmt (Doppelzustand, #62).
-	if fog_enabled and not state.visible.has(idx):
-		col = col.darkened(0.55)
-	var px := x * sx + (sx * 0.5 if (y & 1) == 1 else 0.0)
-	draw_rect(Rect2(px, y * sy, ceilf(sx), ceilf(sy)), col)
+func _refresh_terrain_texture() -> void:
+	# Das Raster höchstens so groß wie die Minikarte zeichnen. Auf kleinen Karten
+	# reichen zwei Pixel je Knoten für den Halbversatz ungerader Zeilen.
+	var raster := Vector2i(size.ceil()).min(Vector2i(state.map.width * 2 + 1, state.map.height))
+	var stamp := Vector2i(state.territory_revision, state.visibility_revision if fog_enabled else -1)
+	var same_size := _terrain_texture != null and Vector2i(_terrain_texture.get_size()) == raster
+	if same_size and _terrain_stamp == stamp:
+		return
+	var image := _rasterize_terrain(raster)
+	if same_size:
+		_terrain_texture.update(image)
+	else:
+		_terrain_texture = ImageTexture.create_from_image(image)
+	_terrain_stamp = stamp
+
+
+func _rasterize_terrain(raster: Vector2i) -> Image:
+	var image := Image.create_empty(raster.x, raster.y, false, Image.FORMAT_RGBA8)
+	var w := state.map.width
+	var terrain := state.map.terr_r
+	var territory := state.territory
+	var explored := state.explored
+	var visible := state.visible
+	var node_width := (w + 0.5) / raster.x
+	var node_height := float(state.map.height) / raster.y
+	var even_columns := PackedInt32Array()
+	var odd_columns := PackedInt32Array()
+	for px in raster.x:
+		var center := (px + 0.5) * node_width
+		even_columns.append(floori(center))
+		odd_columns.append(floori(center - 0.5))
+	for py in raster.y:
+		var y := floori((py + 0.5) * node_height)
+		var columns := odd_columns if (y & 1) == 1 else even_columns
+		for px in raster.x:
+			var x := columns[px]
+			if x < 0 or x >= w:
+				continue
+			var idx := y * w + x
+			if fog_enabled and not explored.has(idx):
+				continue
+			var col := GameTheme.terrain_color(terrain[idx])
+			if territory.has(idx):
+				col = col.lerp(Color(0.3, 0.7, 1.0), 0.35)
+			# Erkundetes, aktuell nicht einsehbares Gebiet bleibt gedimmt (#62).
+			if fog_enabled and not visible.has(idx):
+				col = col.darkened(0.55)
+			image.set_pixel(px, py, col)
+	return image
