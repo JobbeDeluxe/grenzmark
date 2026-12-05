@@ -114,6 +114,7 @@ func run() -> void:
 	check(not SaveManager.read(save_name).is_empty(), "Spielstand muss lesbar sein")
 	SaveManager.delete(save_name)
 	world._leave_dialog.hide()
+	await check_garrison_windows(world, service)
 	world.queue_free()
 	await process_frame
 	TranslationServer.set_locale(previous_locale)
@@ -124,5 +125,60 @@ func run() -> void:
 		config_file.close()
 	else:
 		DirAccess.remove_absolute(ui_path)
-	print("UI-Sprach-/Verlassen-Tests: %d Fehler" % failures)
+	print("UI-Tests (Sprache, Verlassen, Garnison): %d Fehler" % failures)
 	quit(0 if failures == 0 else 1)
+
+
+func check_garrison_windows(world: World, service: Node) -> void:
+	UISkin.set_ui_scale_name("mittel")
+	root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
+	root.size = Vector2i(640, 360)
+	await process_frame
+	for fixture in [
+		["guardhouse", 3, 2, [1, 0, 1, 0, 0]],
+		["watchtower", 6, 5, [1, 1, 1, 1, 1]],
+		["fortress", 9, 9, [2, 1, 2, 1, 3]],
+	]:
+		service.select_language("de", false)
+		var b := WorldState.Building.new()
+		b.def_id = fixture[0]
+		b.capacity = fixture[1]
+		b.garrison = fixture[2]
+		b.ranks.assign(fixture[3])
+		b.pos = Vector2i(80, 80) # Nahe am unteren rechten Fensterrand öffnen.
+		b.flag_pos = world.map.neighbor(b.pos.x, b.pos.y, Grid.SE)
+		b.influence = 5
+		b.under_construction = false
+		var idx := world.map.idx(b.pos.x, b.pos.y)
+		world.state.buildings[idx] = b
+		world._open_building_window(b)
+		await process_frame
+		var entry: Dictionary = world._building_windows[idx]
+		var panel: PanelContainer = entry.panel
+		var slots: Container = entry.mil_box
+		panel.size = Vector2.ZERO # Kleinste einstellbare Größe.
+		await process_frame
+		check(slots.get_child_count() == b.capacity, b.def_id + ": Garnisonsplätze vollständig")
+		check(root.get_visible_rect().encloses(panel.get_global_rect()), b.def_id + ": Fenster vollständig sichtbar")
+		var ordered_ranks: Array[int] = []
+		for rank in range(Economy.RANK_MAX, -1, -1):
+			for _i in b.ranks[rank]:
+				ordered_ranks.append(rank)
+		for i in slots.get_child_count():
+			var slot: Control = slots.get_child(i)
+			check(panel.get_global_rect().encloses(slot.get_global_rect()), b.def_id + ": Platz liegt im Fenster")
+			if i < ordered_ranks.size():
+				var rank := ordered_ranks[i]
+				check(slot is TextureRect and slot.texture == GameTheme.rank_badge_texture(rank),
+					b.def_id + ": Abzeichen für " + Economy.RANK_NAMES[rank])
+				check(slot.size.y >= 34.0, b.def_id + ": Abzeichen bei mittlerer UI-Skalierung lesbar")
+			else:
+				check(slot is ColorRect and slot.tooltip_text.begins_with("Freier Platz"), b.def_id + ": freier Platz")
+		if slots.get_child_count() > 5:
+			check(slots.get_child(5).position.y > slots.get_child(0).position.y, b.def_id + ": zweite Reihe")
+		service.select_language("en", false)
+		check(slots.get_child(0).tooltip_text.begins_with(tr(Economy.RANK_NAMES[ordered_ranks[0]])),
+			b.def_id + ": Tooltip wechselt auf Englisch")
+		world._close_building_window(idx)
+		world.state.buildings.erase(idx)
+		await process_frame

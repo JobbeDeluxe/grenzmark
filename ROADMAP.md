@@ -171,6 +171,7 @@ Das Skelett, auf dem alles aufbaut.
 - [x] **Soldaten-Ränge** (Gefreiter/Unteroffizier/Leutnant/Major/Brigadegeneral, #52/#28):
       rangweise Reserve+Garnison, Münz-Beförderung als Treppe (1→2→3…), Kampf-Zähigkeit
       Rang+1, Rangerhalt im Lager (je Rang eingebucht), Rang-PNGs in UI + auf der Karte.
+- [x] Größere Rangabzeichen in Militärfenstern mit höchstens fünf Plätzen pro Zeile (#85).
 - [x] Sichtbares Tür-Marschieren der Soldaten (rein/raus) + Rückmarsch ins HQ statt
       Teleport — #73 (2026-12-01): Einbuchung erst an der Tür, Rangerhalt bei
       Überbesatzung/Abriss (auch Hafen), verlustfreier Fallback ohne Straße;

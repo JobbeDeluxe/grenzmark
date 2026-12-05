@@ -2664,8 +2664,10 @@ func _open_building_window(b: WorldState.Building) -> void:
 	var w := UISkin.layout_num("selection_panel_width", 260)
 	# Soll/Ist-Warenzeilen und Produktivität brauchen zusätzliche Fensterhöhe.
 	var d := BuildingCatalog.get_def(b.def_id)
-	var goods_rows := maxi((d.get("inputs", {}) as Dictionary).size(),
-		(d.get("cost", {}) as Dictionary).size()) \
+	var cost_rows := (d.get("cost", {}) as Dictionary).size()
+	if b.influence > 0 and not b.under_construction:
+		cost_rows = 0 # Fertige Militärgebäude zeigen keine Baumaterialien mehr.
+	var goods_rows := maxi((d.get("inputs", {}) as Dictionary).size(), cost_rows) \
 		+ (1 if int(d.get("output", -1)) != -1 else 0)
 	var h := UISkin.layout_num("selection_panel_height", 205) + 20.0 \
 		+ float(goods_rows) * (UISkin.layout_num("good_icon_size", 18) + 6.0)
@@ -2710,9 +2712,12 @@ func _open_building_window(b: WorldState.Building) -> void:
 	goods_box.mouse_filter = Control.MOUSE_FILTER_PASS
 	content.add_child(goods_box)
 
-	# Militärzeile: Garnison als Spielerfarb-Plätze, Rang als Münz-Icons.
-	var mil_box := HBoxContainer.new()
-	mil_box.add_theme_constant_override("separation", 3)
+	# Auch neun Garnisonsplätze passen mit großen Abzeichen in ein schmales Fenster.
+	var mil_box := GridContainer.new()
+	mil_box.columns = 5
+	var badge_gap := roundi(4.0 * UISkin.ui_scale())
+	mil_box.add_theme_constant_override("h_separation", badge_gap)
+	mil_box.add_theme_constant_override("v_separation", badge_gap)
 	mil_box.mouse_filter = Control.MOUSE_FILTER_PASS
 	mil_box.visible = false
 	content.add_child(mil_box)
@@ -2744,6 +2749,12 @@ func _open_building_window(b: WorldState.Building) -> void:
 		expedition_btn = expedition_btn, raid_btn = raid_btn,
 	}
 	_update_one_building_window(idx)
+	if b.influence > 0:
+		# Nach dem Layout stehen die tatsächlichen Maße der Aktionen und Rangreihen fest.
+		(func():
+			panel.size = Vector2(w, h).max(panel.get_combined_minimum_size())
+			panel.position = panel.position.min(vp - panel.size - Vector2(4, 4)).max(Vector2(4, 4))
+		).call_deferred()
 
 
 func _close_building_window(idx: int) -> void:
@@ -2846,25 +2857,24 @@ func _update_one_building_window(idx: int) -> void:
 			raid_btn.tooltip_text = tr("Seeangriff vorbereiten (Schiff lädt Soldaten, erobert feindlichen Hafen)")
 
 
-## Garnison + Rang als Icons (statt Textzeile): gefüllte Spielerfarb-Plätze für
-## besetzte Garnison, gedimmte für freie Kapazität, dahinter Münz-Icons je Rang.
+## Besetzte Garnisonsplätze zeigen Rangabzeichen, freie Plätze sind in Spielerfarbe gedimmt.
 func _update_window_military(entry: Dictionary, b: WorldState.Building) -> void:
-	var mil_box: HBoxContainer = entry["mil_box"]
+	var mil_box: GridContainer = entry["mil_box"]
 	if b.influence <= 0:
 		mil_box.visible = false
 		return
 	mil_box.visible = true
 	var rn := b.ranks_normalized()
-	var sig := "%d/%d/%d/%s" % [b.garrison, b.capacity, b.owner, str(rn)]
+	var sig := "%s/%d/%d/%d/%s" % [TranslationServer.get_locale(), b.garrison, b.capacity, b.owner, str(rn)]
 	if sig == String(entry.get("mil_sig", "")):
 		return
 	entry["mil_sig"] = sig
 	for c in mil_box.get_children():
 		mil_box.remove_child(c)
 		c.queue_free()
-	var px := UISkin.layout_num("good_icon_size", 18)
+	var px := roundi(UISkin.layout_num("rank_badge_size", 42))
 	var col := GameTheme.player_color(b.owner)
-	# Besetzte Plätze nach Rang (stark zuerst), höhere Ränge heller + Rang-Chevrons.
+	# Besetzte Plätze nach absteigendem Rang sortieren.
 	var slot_ranks: Array[int] = []
 	for r in range(Economy.RANK_MAX, -1, -1):
 		for _k in rn[r]:
@@ -2884,14 +2894,14 @@ func _update_window_military(entry: Dictionary, b: WorldState.Building) -> void:
 				mil_box.add_child(icon)
 			else:
 				var slot := ColorRect.new()
-				slot.custom_minimum_size = Vector2(px * 0.7, px)
+				slot.custom_minimum_size = Vector2(px, px)
 				slot.color = col.lightened(rr * 0.16)
 				slot.tooltip_text = tr("%s (%d/%d)") % [tr(Economy.RANK_NAMES[rr]), b.garrison, b.capacity]
 				slot.mouse_filter = Control.MOUSE_FILTER_PASS
 				mil_box.add_child(slot)
 		else:
 			var empty := ColorRect.new()
-			empty.custom_minimum_size = Vector2(px * 0.7, px)
+			empty.custom_minimum_size = Vector2(px, px)
 			empty.color = Color(col.r, col.g, col.b, 0.22)
 			empty.tooltip_text = tr("Freier Platz (%d/%d)") % [b.garrison, b.capacity]
 			empty.mouse_filter = Control.MOUSE_FILTER_PASS

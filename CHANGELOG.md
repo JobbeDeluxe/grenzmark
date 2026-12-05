@@ -1,5 +1,10 @@
 # Versionsstände
 
+## Noch unveröffentlicht
+
+- Größere Rangabzeichen in Militärfenstern, mit zweiter Reihe für große Garnisonen
+  und Rang-Tooltips, die beim Sprachwechsel aktualisiert werden (#85).
+
 ## v0.0.3 — Alpha (2026-12-04)
 
 - Fehlende UI-Rangabzeichen und bestehende Rang-Sprites 1–4 in Blau/Rot ins
