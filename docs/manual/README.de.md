@@ -2,7 +2,7 @@
 
 [English](README.md) · **Deutsch**
 
-Dokumentierter Stand: v0.0.3 Alpha, 2026-12-04.
+Dokumentierter Entwicklungsstand nach v0.0.3 Alpha, 2026-12-05.
 
 ## Inhalt
 
@@ -65,7 +65,9 @@ Besetzte Militärgebäude erweitern das Gebiet. Wachhäuser fassen 3 Soldaten, W
 
 Militär über die Verwaltungsleiste öffnen. Rekrutierung, Verteidiger-/Angriffsstärke und Besatzung für Inneres, Mitte und Grenze haben eigene Regler. Niedrigere Ziele können überzählige Soldaten zurückschicken. Soldaten laufen durch Türen und behalten bei Rückkehr ihren Rang; Abriss ohne Straße hat einen Rückbuchungs-Fallback, damit niemand verloren geht.
 
-Die fünf Ränge sind Gefreiter, Unteroffizier, Leutnant, Major und Brigadegeneral. Militärfenster zeigen Rangabzeichen und belegte/freie Plätze. Dort Münzanforderungen aktivieren, um Beförderungen zu ermöglichen. Die HQ-Inventur unterscheidet Reserve und stationierte Soldaten.
+Klicke auf ein Militärgebäude, um seine Garnison zu sehen. Für jeden stationierten Soldaten erscheint ein Rangabzeichen. Die höchsten Ränge stehen zuerst. Größere Garnisonen nutzen eine zweite Reihe. Wenn du auf ein Abzeichen zeigst, siehst du den Rangnamen und die Zahl der besetzten Plätze. Gedimmte Plätze sind frei. Die fünf Ränge sind Gefreiter, Unteroffizier, Leutnant, Major und Brigadegeneral. Aktiviere im Gebäudefenster die Münzanforderung, damit die Soldaten befördert werden können. Die HQ-Inventur unterscheidet Reserve und stationierte Soldaten.
+
+![Festungsgarnison mit neun Soldaten und allen fünf Rangabzeichen in zwei Reihen](garnison-de.png)
 
 Zum Angriff ein gegnerisches Militärgebäude auswählen und Angriff wählen. Ein eigenes Gebäude mit verfügbaren Soldaten muss in Reichweite sein; fehlende Truppen oder Angriffseinstellungen können den Befehl verhindern. Der Kampf ist vereinfacht. Einzelduelle, Verteidigerverhalten und Eroberung von Landgebäuden bleiben Aufgabe von Issue #17; nicht alle Siedler-II-Regeln sind umgesetzt.
 

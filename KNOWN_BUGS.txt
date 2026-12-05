@@ -3,6 +3,11 @@ GRENZMARK — BEKANNTE FEHLER (KNOWN BUGS)
 Format: [Datum] (Status) Titel — Beschreibung / Verdacht / mögliche Lösung
 Status: OFFEN | IN ARBEIT | BEHOBEN
 
+[2026-12-05] (BEHOBEN IM QUELLSTAND, SPIELTEST OFFEN) Rangabzeichen schwer lesbar (#85)
+  Die Abzeichen nutzten die Größe der Warenicons. Jetzt sind sie unabhängig
+  skaliert und pro Reihe stehen höchstens fünf Plätze. Rang-Tooltips wechseln
+  beim Sprachwechsel mit. Geprüft mit allen fünf Rängen und 3, 6 und 9 Plätzen.
+
 [2026-12-04] (BEHOBEN, SPIELTEST BESTÄTIGT) Bauhilfe bei weitem Zoom (#72)
   Trotz Priorisierung der Mitte blieb die Bauhilfe beim Schwenken weit draußen
   unspielbar. Jeder Marker wurde gegen alle sichtbaren Bäume geprüft. Die

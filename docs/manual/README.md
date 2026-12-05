@@ -2,7 +2,7 @@
 
 **English** · [Deutsch](README.de.md)
 
-Documented build: v0.0.3 Alpha, 2026-12-04.
+Documented build after v0.0.3 Alpha, 2026-12-05.
 
 ## Contents
 
@@ -65,7 +65,9 @@ Occupied military buildings extend territory. A guardhouse holds 3 soldiers, a w
 
 Open Military from the management bar. Recruitment, defender/attacker strength and garrison targets for interior, middle and border positions have separate sliders. Lower targets can send excess soldiers back to storage. Soldiers walk through entrances and return with ranks preserved; disconnected demolition has a fallback to avoid losing them.
 
-The five ranks are Private, Sergeant, Lieutenant, Major and Brigadier general. Military windows show rank badges and occupied/free slots. Enable coin requests there to permit promotion. The HQ inventory distinguishes reserve from stationed soldiers.
+Click a military building to see its garrison. Each stationed soldier has a rank badge, with the highest ranks shown first. Larger garrisons use a second row. Hover over a badge to see the rank name and how many slots are occupied. Dimmed slots are empty. The five ranks are Private, Sergeant, Lieutenant, Major and Brigadier general. Enable coin requests in the building window to permit promotion. The HQ inventory distinguishes reserve from stationed soldiers.
+
+![Fortress garrison with nine soldiers and all five rank badges across two rows](garnison-en.png)
 
 To attack, select an enemy military building and use Attack. An own building with available soldiers must be in range; insufficient troops or attack settings can prevent dispatch. Combat is simplified. Individual duels, defender behavior and land-building capture remain tracked in issue #17: not every Settlers II rule is implemented.
 
