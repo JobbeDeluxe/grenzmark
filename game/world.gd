@@ -896,7 +896,7 @@ func _process(delta: float) -> void:
 		renderer.refresh_terrain(economy.terrain_dirty_rect)
 		economy.terrain_dirty_rect = Rect2i()
 		if minimap != null:
-			minimap.queue_redraw()
+			minimap.invalidate_terrain()
 	if economy.dirty:
 		_apply_dev_world_overrides()
 		economy.dirty = false
@@ -1009,7 +1009,7 @@ func _build_ui() -> void:
 	minimap = MiniMap.new()
 	minimap.custom_minimum_size = Vector2(mini_size - 12, mini_size - 12)
 	minimap.size = Vector2(mini_size - 12, mini_size - 12)
-	minimap.setup(state, economy, camera)
+	minimap.setup(state, camera)
 	_minimap_panel.add_child(minimap)
 
 	# Unten: nur drei Hauptzugriffe. Alles Weitere sind Fenster, wie im S2-Vorbild.

@@ -3,6 +3,12 @@ GRENZMARK — BEKANNTE FEHLER (KNOWN BUGS)
 Format: [Datum] (Status) Titel — Beschreibung / Verdacht / mögliche Lösung
 Status: OFFEN | IN ARBEIT | BEHOBEN
 
+[2026-12-05] (BEHOBEN IM QUELLSTAND) Periodischer Ruckler durch Minikarte (#30)
+  Die Minikarte zeichnete alle 0,4 s sämtliche sichtbaren Geländeknoten erneut.
+  Eine Textur in Minikartengröße wird jetzt wiederverwendet und bei geändertem
+  Gelände, Gebiet, Nebel oder Raster neu berechnet. Gebäude und Kameraausschnitt
+  werden separat gezeichnet.
+
 [2026-12-05] (BEHOBEN IM QUELLSTAND, SPIELTEST OFFEN) Rangabzeichen schwer lesbar (#85)
   Die Abzeichen nutzten die Größe der Warenicons. Jetzt sind sie unabhängig
   skaliert und pro Reihe stehen höchstens fünf Plätze. Rang-Tooltips wechseln
