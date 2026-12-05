@@ -2,6 +2,8 @@
 
 ## Noch unveröffentlicht
 
+- Unvollständige Spielstände werden vor dem Weltaufbau abgewiesen. Die laufende
+  Partie bleibt bei einem solchen Ladefehler erhalten (#94).
 - Die Minikarte verwendet ihren Geländehintergrund erneut. Das beseitigt das
   periodische Neuzeichnen aller sichtbaren Geländeknoten auf großen Karten (#30).
 - Größere Rangabzeichen in Militärfenstern, mit zweiter Reihe für große Garnisonen

@@ -207,6 +207,7 @@ func _load_with_progress(path: String, from_menu := false) -> void:
 
 func _show_boot_load_error() -> void:
 	var dialog := AcceptDialog.new()
+	dialog.title = tr("Spiel laden")
 	dialog.dialog_text = tr("Spielstand nicht lesbar.")
 	var back := func(): get_tree().change_scene_to_file("res://game/menu.tscn")
 	dialog.confirmed.connect(back)
@@ -4060,7 +4061,7 @@ func _quick_load() -> void:
 
 ## Lädt einen Spielstand aus einer Datei (benannter Slot oder alter Einzelstand).
 func _load_from(path: String) -> void:
-	var data := SaveManager.read_path(path)
+	var data := SaveManager.read_world(path)
 	if data.is_empty():
 		_flash(tr("Spielstand nicht lesbar."))
 		return
@@ -4150,7 +4151,7 @@ func _apply_save_data(data: Dictionary) -> void:
 		state.occupied[i] = WorldState.OBJ_BUILDING
 	for rd in data.roads:
 		var rr := WorldState.Road.new()
-		rr.nodes = rd.nodes; rr.a = rd.a; rr.b = rd.b
+		rr.nodes.assign(rd.nodes); rr.a = rd.a; rr.b = rd.b
 		rr.owner = int(rd.get("owner", 0))
 		rr.traffic = int(rd.get("traffic", 0))
 		rr.level = int(rd.get("level", WorldState.ROAD_DIRT))

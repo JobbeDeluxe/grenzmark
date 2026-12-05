@@ -3,6 +3,12 @@ GRENZMARK — BEKANNTE FEHLER (KNOWN BUGS)
 Format: [Datum] (Status) Titel — Beschreibung / Verdacht / mögliche Lösung
 Status: OFFEN | IN ARBEIT | BEHOBEN
 
+[2026-12-05] (BEHOBEN IM QUELLSTAND) Unvollständige Spielstände ersetzten die Partie (#94)
+  Lesbare Dateien mit fehlenden Pflichtfeldern oder zu kurzen Kartenpuffern
+  wurden vor der Meldung in die laufende Partie geladen. Die Prüfung findet
+  jetzt vor dem Weltaufbau statt. Die vorhandene Fehlermeldung lässt die Partie
+  offen oder führt nach einer Auswahl im Hauptmenü dorthin zurück.
+
 [2026-12-05] (BEHOBEN IM QUELLSTAND) Periodischer Ruckler durch Minikarte (#30)
   Die Minikarte zeichnete alle 0,4 s sämtliche sichtbaren Geländeknoten erneut.
   Eine Textur in Minikartengröße wird jetzt wiederverwendet und bei geändertem

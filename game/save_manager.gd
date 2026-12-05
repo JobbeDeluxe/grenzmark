@@ -81,6 +81,52 @@ static func read_path(path: String) -> Dictionary:
 	return d if d is Dictionary else {}
 
 
+## Prüft die für den Weltaufbau nötigen Daten, bevor die laufende Partie ersetzt wird.
+## Neuere, optionale Felder dürfen in älteren Spielständen fehlen.
+static func read_world(path: String) -> Dictionary:
+	var data := read_path(path)
+	if not _has_fields(data, {w = TYPE_INT, h = TYPE_INT, objects = TYPE_DICTIONARY,
+			hq_stock = TYPE_DICTIONARY, flags = TYPE_ARRAY, buildings = TYPE_ARRAY, roads = TYPE_ARRAY}):
+		return {}
+	if data.w < 1 or data.h < 1 or data.w > MapGenerator.MAP_MAX_DIM or data.h > MapGenerator.MAP_MAX_DIM:
+		return {}
+	var size := Vector2i(data.w, data.h)
+	for key in ["heights", "terr_r", "terr_d"]:
+		var layer = data.get(key)
+		if not layer is PackedByteArray or layer.size() != size.x * size.y:
+			return {}
+	var bounds := Rect2i(Vector2i.ZERO, size)
+	for flag in data.flags:
+		# Alte Saves speichern direkt die Position, neuere zusätzlich den Besitzer.
+		var pos = flag.get("pos") if flag is Dictionary else flag
+		if not pos is Vector2i or not bounds.has_point(pos):
+			return {}
+	for building in data.buildings:
+		if not _has_fields(building, {pos = TYPE_VECTOR2I, flag = TYPE_VECTOR2I, size = TYPE_INT,
+				hq = TYPE_BOOL, def = TYPE_STRING, infl = TYPE_INT, build = TYPE_BOOL}):
+			return {}
+		if not bounds.has_point(building.pos) or not bounds.has_point(building.flag):
+			return {}
+	for road in data.roads:
+		if not _has_fields(road, {nodes = TYPE_ARRAY, a = TYPE_VECTOR2I, b = TYPE_VECTOR2I}):
+			return {}
+		if road.nodes.size() < 2 or road.nodes.front() != road.a or road.nodes.back() != road.b:
+			return {}
+		for node in road.nodes:
+			if not node is Vector2i or not bounds.has_point(node):
+				return {}
+	return data
+
+
+static func _has_fields(data: Variant, fields: Dictionary) -> bool:
+	if not data is Dictionary:
+		return false
+	for key in fields:
+		if typeof(data.get(key)) != fields[key]:
+			return false
+	return true
+
+
 static func delete(slug: String) -> void:
 	for p in [dat_path(slug), meta_path(slug)]:
 		if FileAccess.file_exists(p):
