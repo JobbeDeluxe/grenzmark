@@ -269,10 +269,13 @@ Das Skelett, auf dem alles aufbaut.
 
 ### Stufe 7 — Eigenes Gesicht
 - [x] Automatisches Laden austauschbarer Texturen aus `assets/` (sonst Platzhalter)
-- [x] Gerichtete Lauf-Animationen (6 Weg-Richtungen) per Sprite-Sheet aus assets/units/
-      Offen: saubere Animationsbilder/Sprite-Sheets für Träger, Arbeiter,
-      Soldaten, Flaggen und Gebäude-Arbeitsprozesse sammeln (Issue:
-      https://github.com/JobbeDeluxe/grenzmark/issues/12).
+- [x] Gerichtete Laufanimationen aus `assets/units/` mit vier Phasen in sechs Richtungen.
+- [ ] Flüssigere Laufzyklen für Träger, Arbeiter, Planierer, Bauarbeiter und Soldaten.
+      Vier, sechs und acht sinnvoll gezeichnete Phasen bei Normalzoom vergleichen ([#74](https://github.com/JobbeDeluxe/grenzmark/issues/74)).
+- [ ] Eigene Arbeitszyklen für Figuren im Gebäude und im Freien, sichtbare Aktivität
+      von Produktionsgebäuden und Leerlaufbewegungen wartender Träger ([#12](https://github.com/JobbeDeluxe/grenzmark/issues/12)).
+- [ ] Lauf-, Arbeits- und Leerlaufzyklen als getrennte, austauschbare Inhalte von
+      Grafikpaketen beschreiben und laden ([#8](https://github.com/JobbeDeluxe/grenzmark/issues/8)).
 - [x] Terrain-Texturierung (assets/terrain/, getilte UVs) — sonst Flächenfarbe
 - [x] Straßen-Texturen (assets/roads/road.png + pro Untergrund <terrain>.png,
       segmentweise längs gekachelt) — sonst Linie

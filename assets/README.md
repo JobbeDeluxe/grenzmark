@@ -519,6 +519,34 @@ damit du Designs schon passend vorbereiten kannst.)*
 
 ---
 
+## Offene Animationen und geplante Grafikpakete
+
+**Stand v0.0.4 (2026-12-05).** Die Figuren-Sheets liefern Lauf- und Paddelphasen.
+Figuren laufen bereits zum Arbeitsplatz, tragen Waren und sind an Baustellen
+sichtbar. Für das eigentliche Arbeiten fehlen eigene Bewegungszyklen, etwa für
+Planieren, Hämmern, Holzschlagen und Säen. In Gebäuden fehlt sichtbare Arbeit,
+etwa eine Figur an der Werkbank oder im offenen Sägewerk. An fertigen Gebäuden
+fehlen laufende Maschinenteile und andere Produktionssignale wie Mühlenflügel
+oder Rauch. Wartende Straßenträger brauchen eigene kurze Leerlaufbewegungen,
+etwa einen Gewichtswechsel oder einen Blick zur Flagge.
+
+Die vier Laufphasen wirken laut Spieltest oft steif. Für einen ersten Träger
+vier, sechs und acht eigenständig gezeichnete Phasen als Loop vergleichen.
+Bei Normalzoom auf klaren Schritt, nahtlosen Übergang, stabilen Fußanker und
+passendes Tempo zur Laufgeschwindigkeit achten. Anschließend die geeignete
+Variante auf weitere Berufe und Soldaten übertragen.
+
+Für die geplanten Grafikpakete sollen Lauf-, Arbeits- und Leerlaufanimationen
+einzeln austauschbar sein. Pro Zyklus können Framezahl, Reihenfolge der
+Blickrichtungen, Bilddauer, Zeichengröße und Fuß- oder Objektanker beschrieben
+werden. Ein Arbeitszyklus folgt dem vorhandenen Arbeitszustand. Beim Warten
+erscheint ein Leerlaufzyklus oder eine Einzelpose. Bestehende 4×6-Sheets und
+statische Ersatzbilder sollen weiter funktionieren. Die Wahl der Grafik dient
+der Darstellung. Produktion, Bewegung und Warentransport bleiben Simulationszustände.
+[#8 Grafikpakete](https://github.com/JobbeDeluxe/grenzmark/issues/8) ·
+[#12 Arbeit und Leerlauf](https://github.com/JobbeDeluxe/grenzmark/issues/12) ·
+[#74 Laufzyklen](https://github.com/JobbeDeluxe/grenzmark/issues/74)
+
 ## KI-Prompts zum Erstellen der Grafik
 
 Englische Prompts liefern bei den meisten Bildgeneratoren bessere Ergebnisse.
