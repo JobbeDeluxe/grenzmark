@@ -38,8 +38,6 @@ func _unit(kind: String, p: Vector2, facing: Vector2, owner := 0, carrying := -1
 
 func _unit_scaled(kind: String, p: Vector2, facing: Vector2, owner := 0,
 		carrying := -1, target_h := 18.0) -> void:
-	if kind == "carrier" and _draw_land_carrier(p, facing, owner, carrying, target_h):
-		return
 	var tex := GameTheme.unit_texture(kind, owner)
 	var still := tex == null
 	if still:
@@ -73,60 +71,6 @@ func _unit_scaled(kind: String, p: Vector2, facing: Vector2, owner := 0,
 			draw_texture_rect(gt, Rect2(p.x - 5.0, p.y - dh - 8.0, 10.0, 10.0), false)
 		else:
 			draw_rect(Rect2(p.x - 2.0, p.y - dh - 6.0, 4.0, 4.0), GameTheme.good_color(carrying))
-
-
-## Lauf- und Wartephasen des Landträgers sind separate Sheets. Die Fracht folgt
-## dem Simulationszustand und liegt an der Hand in Blickrichtung.
-func _draw_land_carrier(p: Vector2, facing: Vector2, owner: int, carrying: int, target_h: float) -> bool:
-	var tex := GameTheme.carrier_walk_texture(owner)
-	var columns := GameTheme.carrier_walk_frames()
-	if not _carrier_sheet_fits(tex, columns):
-		return false
-	var direction := _dir6(facing)
-	var frame := 0
-	var height := target_h
-	if facing.length_squared() > 0.0001:
-		# Ein kompletter Schrittzyklus dauert unabhängig von der Anzahl Bilder gleich lang.
-		frame = int(_anim_time * columns * 1.75) % columns
-	else:
-		var idle := GameTheme.unit_texture("carrier_idle", owner)
-		if _carrier_sheet_fits(idle, 4):
-			tex = idle
-			columns = 4
-			height *= 1.1 # Platz über dem Kopf für die Streckbewegung.
-			if carrying < 0:
-				frame = _carrier_idle_frame(_anim_time + p.x * 0.025 + p.y * 0.019)
-	var cell := tex.get_size() / Vector2(columns, GameTheme.ANIM_DIRS)
-	var width := height * cell.x / cell.y
-	var source := Rect2(Vector2(frame, direction) * cell, cell)
-	draw_texture_rect_region(tex, Rect2(p - Vector2(width * 0.5, height), Vector2(width, height)), source)
-	if carrying >= 0:
-		_draw_carrier_cargo(p, direction, carrying, target_h)
-	return true
-
-
-func _carrier_sheet_fits(tex: Texture2D, columns: int) -> bool:
-	return tex != null and tex.get_width() > 0 and tex.get_height() > 0 \
-		and tex.get_width() % columns == 0 and tex.get_height() % GameTheme.ANIM_DIRS == 0
-
-
-func _carrier_idle_frame(time: float) -> int:
-	var phase := fposmod(time, 6.0)
-	# Nach einer kurzen Ruhepause folgen Umschauen, Strecken und Arme senken.
-	return clampi(1 + floori((phase - 4.35) / 0.55), 0, 3)
-
-
-func _draw_carrier_cargo(p: Vector2, direction: int, good: int, height: float) -> void:
-	var side := 1.0 if direction < 3 else -1.0
-	var level: float = [0.65, 0.55, 0.49, 0.49, 0.55, 0.65][direction]
-	var center := p + Vector2(0.25 * side, -level) * height
-	var cargo := GameTheme.carrier_cargo_texture(good)
-	if cargo == null:
-		draw_rect(Rect2(center - Vector2(2.0, 2.0), Vector2(4.0, 4.0)), GameTheme.good_color(good))
-		return
-	var size := cargo.get_size()
-	size *= height * 0.52 / maxf(size.x, size.y)
-	draw_texture_rect(cargo, Rect2(center - size * 0.5, size), false)
 
 
 ## Richtungsindex 0..5: NE, E, SE, SW, W, NW.
