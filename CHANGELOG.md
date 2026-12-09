@@ -1,5 +1,10 @@
 # Versionsstände
 
+## Noch unveröffentlicht
+
+- Landträger laufen mit acht Phasen, schauen und strecken sich gelegentlich beim
+  Warten und zeigen die tatsächliche Ware an der Hand (#12, #74).
+
 ## v0.0.4 — Alpha (2026-12-05)
 
 - Unvollständige Spielstände werden vor dem Weltaufbau abgewiesen. Die laufende

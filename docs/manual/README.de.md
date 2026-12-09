@@ -2,7 +2,7 @@
 
 [English](README.md) · **Deutsch**
 
-Dokumentierter Stand v0.0.4 Alpha, 2026-12-05.
+Dokumentierter Entwicklungsstand nach v0.0.4 Alpha, 2026-12-09.
 
 ## Inhalt
 
@@ -42,6 +42,10 @@ Du verwaltest Gebäude und Transportwege. Arbeiter gehen automatisch zum Arbeits
 ## 2. Straßen, Arbeiter und Waren
 
 Flaggen sind Transportknoten und Warenpuffer. Straßen verbinden Flaggen; Träger bewegen Waren entlang der Abschnitte. Eine Flagge in einer Straße teilt den Abschnitt und erlaubt weitere Anschlüsse. Flaggen-/Straßenfenster bieten Entfernen und Wegeaktionen.
+
+Ein Straßenträger zeigt die tatsächlich getragene Ware an seiner Hand. Er kann zum Beispiel einen Stamm vom Hauptquartier zum Sägewerk bringen und Bretter zurücktragen. Wartet er mit freien Händen, schaut er ab und zu die Straße entlang und streckt sich.
+
+![Träger mit einem Holzstamm auf der Straße zwischen Hauptquartier und Sägewerk](traeger-ware.png)
 
 Gebäude bestellen Waren über das Netz. Arbeiter benötigen einen erreichbaren Arbeitsplatz und je nach Beruf ein passendes Werkzeug. HQ-/Lagerfenster zeigen Waren und Berufe einschließlich Nullbeständen. Die Inventur unterscheidet Soldatenränge in der Reserve.
 

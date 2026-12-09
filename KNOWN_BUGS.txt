@@ -84,6 +84,9 @@ Status: OFFEN | IN ARBEIT | BEHOBEN
   je vier Laufphasen in sechs Richtungen. Die vorhandenen Einzelposen bleiben
   als Ersatzgrafiken verfügbar. Berufsspezifische Produktionsgrafiken und die
   Überarbeitung der vorhandenen Soldatenanimationen bleiben offen.
+  2026-12-09: Der Landträger hat einen neuen Zyklus mit acht Laufphasen und eine
+  sichtbare Wartegeste. Ein beladener Träger zeigt das Bild der aktuellen Ware.
+  Die älteren vier Laufphasen bleiben als Ersatzgrafik verfügbar.
 
 
 [2026-06-24] (BEHOBEN) Abriss eines Militärgebäudes verschluckte die Garnison

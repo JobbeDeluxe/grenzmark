@@ -530,11 +530,21 @@ fehlen laufende Maschinenteile und andere Produktionssignale wie Mühlenflügel
 oder Rauch. Wartende Straßenträger brauchen eigene kurze Leerlaufbewegungen,
 etwa einen Gewichtswechsel oder einen Blick zur Flagge.
 
-Die vier Laufphasen wirken laut Spieltest oft steif. Für einen ersten Träger
-vier, sechs und acht eigenständig gezeichnete Phasen als Loop vergleichen.
-Bei Normalzoom auf klaren Schritt, nahtlosen Übergang, stabilen Fußanker und
-passendes Tempo zur Laufgeschwindigkeit achten. Anschließend die geeignete
-Variante auf weitere Berufe und Soldaten übertragen.
+**Entwicklungsstand vom 9. Dezember 2026.** Der Landträger verwendet
+`assets/units/carrier_walk.png` mit acht Spalten und sechs Richtungen. Der
+Vergleich bei Normalzoom umfasste das alte 4×6-Sheet und eine Auswahl aus sechs
+Phasen des neuen Sheets. Acht Phasen halten das Tempo und bieten mehr
+sichtbare Übergänge. `carrier_walk_frames` in `assets/design.json` erlaubt
+andere Spaltenzahlen, ohne das Tempo des Zyklus zu verändern. Fehlt das neue
+Sheet, greift `carrier.png`. Jede Richtung hat eine feste Zelle am Fußpunkt.
+
+`assets/units/carrier_idle.png` hat vier Spalten in denselben sechs Richtungen.
+Auf die Standpose folgen Umschauen, Strecken und Senken der Arme. Die Wartegeste
+bleibt am Standort und erscheint ohne Fracht. Das Warenbild ist separat.
+Optional ersetzt `assets/units/cargo/<waren_id>.png` das Inventarbild
+`assets/goods/<waren_id>.png` am Träger. Die Waren-ID stammt aus `core/goods.gd`.
+Die Landträger-Sheets sind eigenständige ImageGen-Grafiken mit der vorhandenen
+Grenzmark-Figur als Stilreferenz.
 
 Für die geplanten Grafikpakete sollen Lauf-, Arbeits- und Leerlaufanimationen
 einzeln austauschbar sein. Pro Zyklus können Framezahl, Reihenfolge der
