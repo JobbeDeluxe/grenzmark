@@ -546,6 +546,21 @@ Optional ersetzt `assets/units/cargo/<waren_id>.png` das Inventarbild
 Die Landträger-Sheets sind eigenständige ImageGen-Grafiken mit der vorhandenen
 Grenzmark-Figur als Stilreferenz.
 
+**Spielerfeedback vom 9. Dezember 2026, weitere Entwicklung.** Vollständige
+Träger-Sheets pro Ware sollen möglich sein. Ein Sheet zeigt Figur und Ladung
+gemeinsam in allen sechs Richtungen, mit zur Blickrichtung passender Verdeckung.
+Maßstab und Silhouette der Last richten sich nach der Ware. Ein Baumstamm soll
+deutlich größer wirken als ein Fisch. Vorhandene separate Tragebilder und
+Warenicons bleiben als Ersatz nutzbar. Zur Abnahme Holz und Fisch bei Normalzoom
+in allen Richtungen vergleichen, besonders diagonal nach oben.
+
+Für wartende Träger sind mindestens fünf verschiedene Gesten vorgesehen. Die
+Darstellung wählt sie nach Wartepausen zufällig aus. Die aktuelle Streckgeste
+ist eine davon. Träger bleiben dabei am Standpunkt. Für fertige Gebäude bietet
+sich als erster Test das Sägewerk an. Den vorhandenen Gebäudeanker und die
+feste Perspektive für optionale Arbeitsphasen oder animierte Einzelteile nutzen.
+Die Animation folgt dem Produktionszustand des Gebäudes.
+
 Für die geplanten Grafikpakete sollen Lauf-, Arbeits- und Leerlaufanimationen
 einzeln austauschbar sein. Pro Zyklus können Framezahl, Reihenfolge der
 Blickrichtungen, Bilddauer, Zeichengröße und Fuß- oder Objektanker beschrieben

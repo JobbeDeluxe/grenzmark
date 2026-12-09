@@ -274,6 +274,12 @@ Das Skelett, auf dem alles aufbaut.
       Vier, sechs und acht sinnvoll gezeichnete Phasen bei Normalzoom vergleichen ([#74](https://github.com/JobbeDeluxe/grenzmark/issues/74)).
 - [x] Träger als erster Testfall. Acht Laufphasen, sichtbare Wartegeste und
       warenabhängige Frachtgrafik mit dem bisherigen Vier-Phasen-Zyklus verglichen.
+- [ ] Vollständige Träger-Sheets pro Ware unterstützen und die Lesbarkeit in
+      allen sechs Richtungen prüfen. Erster Vergleich: großer Baumstamm und
+      kleiner Fisch ([#74](https://github.com/JobbeDeluxe/grenzmark/issues/74)).
+- [ ] Mindestens fünf zufällig ausgewählte Wartegesten für Landträger ([#12](https://github.com/JobbeDeluxe/grenzmark/issues/12)).
+- [ ] Sägewerk als ersten Gebäude-Testfall bei laufender Produktion animieren
+      ([#12](https://github.com/JobbeDeluxe/grenzmark/issues/12)).
 - [ ] Eigene Arbeitszyklen für Figuren im Gebäude und im Freien, sichtbare Aktivität
       von Produktionsgebäuden und Leerlaufbewegungen wartender Träger ([#12](https://github.com/JobbeDeluxe/grenzmark/issues/12)).
 - [ ] Lauf-, Arbeits- und Leerlaufzyklen als getrennte, austauschbare Inhalte von
