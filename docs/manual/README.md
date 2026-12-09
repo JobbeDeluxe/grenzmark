@@ -2,7 +2,7 @@
 
 **English** · [Deutsch](README.de.md)
 
-Documented build: v0.0.4 Alpha, 2026-12-05.
+Documented build: development after v0.0.4 Alpha, 2026-12-09.
 
 ## Contents
 
@@ -42,6 +42,10 @@ You manage buildings and transport routes. Workers automatically travel to workp
 ## 2. Roads, workers and goods
 
 Flags are transport junctions and temporary goods buffers. Roads connect flags; carriers move goods along segments. Inserting a flag into a road splits the segment and allows another connection. Flag and road windows offer removal and road-building actions.
+
+A road carrier shows the actual good at their hand while carrying it. For example, a carrier can bring a log from headquarters to a sawmill and return with boards. When waiting empty-handed, the carrier occasionally looks down the road and stretches.
+
+![Road carrier with a log on the road from headquarters to the sawmill](traeger-ware.png)
 
 Buildings order supplies through the network. A worker needs a reachable workplace and, for relevant professions, a suitable tool. HQ/storehouse windows show goods and professions including zero quantities. Inventory distinguishes soldier ranks in reserve.
 
