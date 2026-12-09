@@ -49,7 +49,6 @@ func _initialize() -> void:
 	_test_farm_fields()
 	_test_catalog_complete()
 	_test_asset_files()
-	_test_carrier_graphics()
 	_test_inventory_model()
 	_test_visibility()
 	_test_minimap_respects_fog()
@@ -1888,23 +1887,6 @@ func _test_asset_files() -> void:
 	for id in BuildingCatalog.defs().keys():
 		_check(FileAccess.file_exists("res://assets/buildings/%s.png" % id),
 			"Gebäude-Sprite vorhanden: %s" % id)
-
-
-func _test_carrier_graphics() -> void:
-	var renderer := UnitRenderer.new()
-	var walk := GameTheme.carrier_walk_texture(0)
-	var idle := GameTheme.unit_texture("carrier_idle")
-	_check(renderer._carrier_sheet_fits(walk, GameTheme.carrier_walk_frames()),
-		"Träger: Laufsheet ist in sechs Richtungen teilbar")
-	_check(renderer._carrier_sheet_fits(idle, 4), "Träger: Wartesheet mit eigenem Raster ladbar")
-	_check(GameTheme.unit_texture("carrier") != null, "Träger: 4×6-Laufgrafik als Ersatz vorhanden")
-	_check(renderer._carrier_idle_frame(1.0) == 0 and renderer._carrier_idle_frame(4.5) == 1
-		and renderer._carrier_idle_frame(5.1) == 2 and renderer._carrier_idle_frame(5.8) == 3
-		and renderer._carrier_idle_frame(6.0) == 0, "Träger: Ruhe, drei Gestenphasen und Rückkehr zur Ruhe")
-	for good in Goods.COUNT:
-		_check(GameTheme.carrier_cargo_texture(good) != null,
-			"Träger: Warenbild für %s vorhanden" % Goods.name_of(good))
-	renderer.free()
 
 
 ## S2-Lagermodell: Waren (inkl. 12 Originalwerkzeuge) + Personen (Berufe) + die

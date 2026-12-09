@@ -528,25 +528,6 @@ static func unit_texture(kind: String, owner := 0) -> Texture2D:
 	return _tex("res://assets/units/%s.png" % kind)
 
 
-## Bevorzugt die neue Laufgrafik desselben Spielers. Alte Spielervarianten bleiben nutzbar.
-static func carrier_walk_texture(owner: int) -> Texture2D:
-	if owner != 0:
-		var own_walk := _tex("res://assets/units/carrier_walk_%d.png" % owner)
-		if own_walk != null or _tex("res://assets/units/carrier_%d.png" % owner) != null:
-			return own_walk
-	return _tex("res://assets/units/carrier_walk.png")
-
-
-static func carrier_walk_frames() -> int:
-	return clampi(int(_design().get("carrier_walk_frames", 8)), 2, 32)
-
-
-## Ein getragenes Warenbild darf sich vom Inventar-Icon unterscheiden.
-static func carrier_cargo_texture(good_id: int) -> Texture2D:
-	var cargo := _tex("res://assets/units/cargo/%d.png" % good_id)
-	return cargo if cargo != null else good_texture(good_id)
-
-
 ## assets/border/player.png bzw. enemy.png — Grenzstein-Design (sonst Punkt).
 static func border_texture(owner: int) -> Texture2D:
 	return _tex("res://assets/border/%s.png" % ("player" if owner == 0 else "enemy"))

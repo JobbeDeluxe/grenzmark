@@ -272,8 +272,6 @@ Das Skelett, auf dem alles aufbaut.
 - [x] Gerichtete Laufanimationen aus `assets/units/` mit vier Phasen in sechs Richtungen.
 - [ ] Flüssigere Laufzyklen für Träger, Arbeiter, Planierer, Bauarbeiter und Soldaten.
       Vier, sechs und acht sinnvoll gezeichnete Phasen bei Normalzoom vergleichen ([#74](https://github.com/JobbeDeluxe/grenzmark/issues/74)).
-- [x] Träger als erster Testfall. Acht Laufphasen, sichtbare Wartegeste und
-      warenabhängige Frachtgrafik mit dem bisherigen Vier-Phasen-Zyklus verglichen.
 - [ ] Eigene Arbeitszyklen für Figuren im Gebäude und im Freien, sichtbare Aktivität
       von Produktionsgebäuden und Leerlaufbewegungen wartender Träger ([#12](https://github.com/JobbeDeluxe/grenzmark/issues/12)).
 - [ ] Lauf-, Arbeits- und Leerlaufzyklen als getrennte, austauschbare Inhalte von
@@ -449,9 +447,10 @@ GitHub-Arbeitspakete:
   die A*-Straßenplanung bleibt vorerst als komfortable Abweichung erhalten.
 
 ### Stufe 9 — Zusatz & Feinschliff
-- [ ] Träger-Wartepositionen optisch verbessern. Wartende Landträger zeigen
-      bereits eine Geste am Standpunkt. Ausweichpositionen neben der Straße
-      als eigene Verbesserung prüfen.
+- [ ] Träger-Warteverhalten optisch verbessern: wartende Träger stehen aktuell
+      direkt auf der Straße; später Warte-/Idle-Animationen oder kleine
+      Ausweichpositionen neben der Straße einbauen, damit Wege lebendiger und
+      weniger blockiert wirken.
 
 ## Lücken zu den Originalen (Die Siedler 2 / RTTR) — Prüfliste
 
